@@ -633,7 +633,7 @@ The screens use `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID`. The issuer must
 
 ## 9. Alerts outside the POS: email / WhatsApp (design only, A3)
 
-**Status: designed 2026-11-28; not built.** Inside the POS, managers already see the count on Outbox/Errors, the tab title and a banner when HAIP posting is off (A1, A2). This section is about reaching a manager who isn't looking at a POS screen.
+**Status: designed 2026-11-28; not built, by decision (2026-11-30).** The four decisions in §9.4 (recipients, channel, timings, consent) are **pending and will be made together with deployment**. Working assumption until then: **email first, the first alert after 15 minutes, at most one per hour per hotel**. No email package (e.g. `nodemailer`) is added until then. Inside the POS, managers already see the count on Outbox/Errors, the tab title and a banner when HAIP posting is off (A1, A2). This section is about reaching a manager who isn't looking at a POS screen.
 
 ### 9.1 What sends a message
 
