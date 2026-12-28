@@ -56,6 +56,7 @@ model Room {
   roomNumber   String   @map("room_number")
   floor        String?
   roomType     String?  @map("room_type")
+  pmsRoomId    String?  @map("pms_room_id") // HAIP room id (scripts/syncFromHaip.ts)
   wifiSsid     String?  @map("wifi_ssid")
   wifiPassword String?  @map("wifi_password")
   isActive     Boolean  @default(true) @map("is_active")
@@ -314,6 +315,8 @@ model Ticket {
   pmsFolioId          String?   @map("pms_folio_id")
   pmsChargeId         String?   @map("pms_charge_id")
   posOrderId          String?   @map("pos_order_id")
+  haipServiceRequestId String?  @map("haip_service_request_id")
+  haipTaskId          String?   @map("haip_task_id")
   assignedStaffId     String?   @map("assigned_staff_id")
   assignedStaffName   String?   @map("assigned_staff_name")
   acceptedAtUtc       DateTime? @map("accepted_at_utc")

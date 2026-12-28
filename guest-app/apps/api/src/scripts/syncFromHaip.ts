@@ -24,6 +24,7 @@ import { prisma } from '../database/prisma.js';
 import { env } from '../config/env.js';
 import { generateOpaqueToken, hashPin, hashQrToken, verifyPinHash } from '../utils/crypto.js';
 import { seedDemoCatalog } from '../demo/demoCatalog.js';
+import { HaipOAuthClient } from '../integrations/haip/HaipOAuthClient.js';
 
 interface SyncState {
   rooms?: Record<string, { qrToken?: string }>;
@@ -33,6 +34,7 @@ interface SyncState {
 interface InHouseStay {
   reservationId: string;
   roomNumber: string;
+  roomId: string | null;
   status: string;
   arrivalDate: string;
   departureDate: string;
@@ -51,41 +53,8 @@ function required(name: string, value: string): string {
   return value;
 }
 
-class Haip {
-  private token: { value: string; expiresAt: number } | null = null;
-  constructor(
-    private readonly apiUrl: string,
-    private readonly tokenUrl: string,
-    private readonly clientId: string,
-    private readonly clientSecret: string,
-  ) {}
-
-  private async accessToken(): Promise<string> {
-    if (this.token && this.token.expiresAt - 30_000 > Date.now()) return this.token.value;
-    const res = await fetch(this.tokenUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'client_credentials',
-        client_id: this.clientId,
-        client_secret: this.clientSecret,
-      }).toString(),
-    });
-    if (!res.ok) throw new Error(`HAIP token endpoint answered HTTP ${res.status}`);
-    const body = (await res.json()) as { access_token?: string; expires_in?: number };
-    if (!body.access_token) throw new Error('HAIP token endpoint returned no access_token');
-    this.token = { value: body.access_token, expiresAt: Date.now() + (body.expires_in ?? 60) * 1000 };
-    return this.token.value;
-  }
-
-  async get(path: string): Promise<any> {
-    const res = await fetch(`${this.apiUrl.replace(/\/$/, '')}${path}`, {
-      headers: { Authorization: `Bearer ${await this.accessToken()}`, Accept: 'application/json' },
-    });
-    if (!res.ok) throw new Error(`HAIP answered HTTP ${res.status} for ${path.split('?')[0]}`);
-    return res.json();
-  }
-}
+/** The stayx-guest HAIP client (integrations/haip/HaipOAuthClient.ts). */
+type Haip = HaipOAuthClient;
 
 const q = encodeURIComponent;
 
@@ -105,6 +74,7 @@ async function inHouseStays(haip: Haip, propertyId: string): Promise<InHouseStay
       stays.push({
         reservationId: String(r.id),
         roomNumber: String(r.roomNumber),
+        roomId: typeof r.roomId === 'string' ? r.roomId : null,
         status: String(r.status),
         arrivalDate: String(r.arrivalDate ?? '').slice(0, 10),
         departureDate: String(r.departureDate ?? '').slice(0, 10),
@@ -149,7 +119,7 @@ async function readStdin(): Promise<string> {
 
 async function main() {
   const propertyId = required('HAIP_PROPERTY_ID', env.haip.propertyId);
-  const haip = new Haip(
+  const haip = new HaipOAuthClient(
     required('HAIP_BASE_URL', env.haip.baseUrl),
     required('HAIP_OAUTH_TOKEN_URL', env.haip.oauthTokenUrl),
     required('HAIP_CLIENT_ID', env.haip.clientId),
@@ -190,8 +160,8 @@ async function main() {
   for (const stay of stays) {
     const room = await prisma.room.upsert({
       where: { hotelId_roomNumber: { hotelId: hotel.id, roomNumber: stay.roomNumber } },
-      update: { isActive: true, propertyId },
-      create: { hotelId: hotel.id, propertyId, roomNumber: stay.roomNumber, isActive: true },
+      update: { isActive: true, propertyId, ...(stay.roomId ? { pmsRoomId: stay.roomId } : {}) },
+      create: { hotelId: hotel.id, propertyId, roomNumber: stay.roomNumber, isActive: true, pmsRoomId: stay.roomId },
     });
 
     // QR: keep the previous token if it is still valid for this room.

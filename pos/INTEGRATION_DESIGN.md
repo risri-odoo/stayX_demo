@@ -708,6 +708,13 @@ The StayX guest app (`guest-app/` in this repo) sends in-room dining orders to t
 - **Prices:** both sides keep `price_inr` and `price_usd` (StayX also per portion and add-on); the active price follows the hotel currency. A manager's price edit in the POS updates the column of the current currency.
 - **Linking:** guest-app order lines are linked to the POS menu item with the same code (`menu_item_id`); an unknown code is still accepted as a free-text line.
 
+**Guest requests to HAIP (Step 6):**
+- **What goes:** StayX housekeeping (`SERVICE_REQUEST`), maintenance and emergency tickets become HAIP service requests (`POST /service-requests`, `stayx-guest` with `ops.manage` + `ops.read`), with the HAIP room and stay, the guest's note, and "StayX ref <reference>" in the description. The POS is not involved.
+- **Priority:** emergency 10 (title starts "EMERGENCY -") plus a linked housekeeping task (`POST /:id/create-task`), shown as "High" on HAIP's Housekeeping board; HIGH maintenance 5; normal 1.
+- **Status back:** HAIP has no service-request webhooks, so StayX polls each open request every 10 s: `in_progress` -> IN_PROGRESS, `done` -> COMPLETED, `cancelled` -> cancelled. A guest cancelling a pending request cancels it in HAIP.
+- **Retries:** a 30 s sweep re-sends requests HAIP didn't take; before posting it looks for an open request with the same StayX reference (HAIP has no idempotency key).
+- **Switch:** `HAIP_SERVICE_REQUESTS_ENABLED` (on in the demo stack). HAIP_REQUESTS.md N19 lists what HAIP could add.
+
 **Not built yet:**
 - the status webhook has no persistent queue (it is lost if StayX is down for more than ~45 s);
 - StayX does not hear when the folio charge is posted.

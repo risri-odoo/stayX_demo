@@ -16,6 +16,7 @@ import { slaWorker } from './jobs/slaWorker.js';
 import { excelSyncWorker } from './integrations/excel/ExcelSyncWorker.js';
 import { prisma } from './database/prisma.js';
 import { posOrderSync } from './integrations/pos/PosOrderSync.js';
+import { haipServiceRequestSync } from './integrations/haip/HaipServiceRequestSync.js';
 
 function parseCookieHeader(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
@@ -80,6 +81,7 @@ async function start() {
   slaWorker.start();
   excelSyncWorker.start();
   posOrderSync.start();
+  haipServiceRequestSync.start();
 
   server.listen(env.port, () => {
     logger.info(`StayX API listening on port ${env.port}`, {
@@ -102,6 +104,7 @@ async function start() {
     slaWorker.stop();
     excelSyncWorker.stop();
     posOrderSync.stop();
+    haipServiceRequestSync.stop();
     closeRedisCoordination();
     io.close();
     server.close();

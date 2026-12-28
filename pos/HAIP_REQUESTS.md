@@ -76,6 +76,11 @@ Details, evidence and proposed API shapes are in `INTEGRATION_DESIGN.md` (§5.2 
 - **We need:** a narrower permission or route (only to a hotel's staff contacts, with your consent handling), and who pays for the messages.
 - **Unblocks:** WhatsApp alerts for managers away from the POS. Email we can do ourselves (`INTEGRATION_DESIGN.md` §9).
 
+**N19: guest requests from the StayX guest app (service requests)**
+- **Problem:** StayX now posts guest housekeeping, maintenance and emergency requests to `/service-requests` as the `stayx-guest` service account. Four gaps: (1) the `integration:link` allowlist has `ops.manage` but not `ops.read`, so we add `ops.read` through the admin roles API; (2) service requests emit no webhooks, so StayX polls every 10 s; (3) closing a request does not close its linked housekeeping task (and the reverse); (4) there is no staff alert: an emergency is only a priority-10 request plus a "High" task on the Housekeeping page, with no pop-up or sound at the front desk, and the Service Requests list doesn't show priority.
+- **We need:** `ops.read` in the allowlist; a `service_request.updated` webhook (or an `updatedSince` filter); request and task status kept in step; a front-desk alert for priority 10 (or a staff-notification API we can call).
+- **Unblocks:** guest status without polling, and emergencies that reception can't miss.
+
 **N15: refresh token rotation**
 - **Problem:** in Keycloak 24, rotation is realm-wide only, so it affects the HAIP dashboard too.
 - **We need:** rotation on in production. Please test the dashboard with several tabs first: a renewal in one tab invalidates the other tabs' refresh token.

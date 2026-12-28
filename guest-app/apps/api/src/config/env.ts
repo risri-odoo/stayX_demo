@@ -104,6 +104,11 @@ export const env = {
     oauthTokenUrl: process.env.HAIP_OAUTH_TOKEN_URL || '',
     webhookSecret: process.env.HAIP_WEBHOOK_SECRET || '',
     timeoutMs: num(process.env.HAIP_TIMEOUT_MS, 10000),
+    // Guest housekeeping/maintenance/emergency requests -> HAIP service requests (stayx-guest
+    // service account). Independent of HAIP_ENABLED, which stays off (the POS posts charges).
+    serviceRequestsEnabled: bool(process.env.HAIP_SERVICE_REQUESTS_ENABLED, false),
+    serviceRequestPollMs: num(process.env.HAIP_SERVICE_REQUEST_POLL_MS, 15000),
+    sendDemoRequests: bool(process.env.HAIP_SEND_DEMO_REQUESTS, false),
   },
 
   pos: {

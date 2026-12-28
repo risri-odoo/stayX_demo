@@ -19,6 +19,7 @@ import {
 import { excelSyncService } from '../integrations/excel/ExcelSyncService.js';
 import { haipSyncService } from '../integrations/haip/HaipSyncService.js';
 import { posOrderSync } from '../integrations/pos/PosOrderSync.js';
+import { haipServiceRequestSync } from '../integrations/haip/HaipServiceRequestSync.js';
 
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 
@@ -584,6 +585,7 @@ export class TicketService {
 
     // Dining orders go to the POS kitchen (not awaited: the guest gets their confirmation now).
     if (input.type === 'DINING_ORDER') posOrderSync.submitSoon(createdTicketId);
+    else haipServiceRequestSync.submitSoon(createdTicketId);
 
     return { ticket: serialized, duplicate: false };
   }
@@ -706,6 +708,9 @@ export class TicketService {
         },
       });
     });
+
+    // Housekeeping, maintenance or emergency: cancel the HAIP service request too.
+    await haipServiceRequestSync.cancelInHaip(updated);
 
     const serialized = serializeTicket(updated);
     emitEvent(

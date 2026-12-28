@@ -330,6 +330,9 @@ services:
       # HAIP_ENABLED stays false: StayX's own HaipSyncService must not post folio charges
       # (the POS posts them), so nothing is charged twice.
       HAIP_ENABLED: 'false'
+      # Housekeeping, maintenance and emergency requests -> HAIP service requests; status polled back.
+      HAIP_SERVICE_REQUESTS_ENABLED: 'true'
+      HAIP_SERVICE_REQUEST_POLL_MS: '10000'
       HAIP_BASE_URL: http://haip-api-auth:3000/api/v1
       HAIP_OAUTH_TOKEN_URL: http://keycloak:8080/realms/haip/protocol/openid-connect/token
       HAIP_PROPERTY_ID: a0000001-0000-4000-a000-000000000001
