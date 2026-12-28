@@ -254,7 +254,8 @@ function Pos({ propertyId, user }: { propertyId: string; user: SignedIn | null }
       const repriced = estimate.kind === 'ok' && toMinor(order.subtotal) !== estimate.minor;
       notify(
         'success',
-        `Order ${order.orderNumber} placed for room ${order.roomNumber}: ${formatPrice(order.subtotal, order.currencyCode)}` +
+        `Order ${order.orderNumber} placed for room ${order.roomNumber}: ${formatPrice(order.grandTotal ?? order.subtotal, order.currencyCode)}` +
+          (order.grandTotal && order.grandTotal !== order.subtotal ? ' incl. GST and service charge' : '') +
           (repriced ? ' (menu prices changed; menu refreshed)' : ''),
       );
       if (repriced) void refreshMenu();

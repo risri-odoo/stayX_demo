@@ -41,6 +41,14 @@ export const orders = pgTable(
     externalRequestRef: varchar('external_request_ref', { length: 40 }),
     // 'charge_to_room' or 'pay_at_delivery'. Staff orders are charged to the room.
     paymentMethod: varchar('payment_method', { length: 30 }).notNull().default('charge_to_room'),
+    // The hotel's rates when the order was placed, and the amounts on the subtotal. The folio
+    // charge is grand_total (subtotal + GST + service charge). Null grand_total: an order from
+    // before Step 5, charged its subtotal.
+    gstRatePercent: numeric('gst_rate_percent', { precision: 5, scale: 2 }).notNull().default('0'),
+    serviceChargePercent: numeric('service_charge_percent', { precision: 5, scale: 2 }).notNull().default('0'),
+    taxTotal: numeric('tax_total', { precision: 12, scale: 2 }).notNull().default('0'),
+    serviceCharge: numeric('service_charge', { precision: 12, scale: 2 }).notNull().default('0'),
+    grandTotal: numeric('grand_total', { precision: 12, scale: 2 }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

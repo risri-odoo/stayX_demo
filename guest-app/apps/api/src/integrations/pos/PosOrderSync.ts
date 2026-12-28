@@ -262,8 +262,11 @@ export class PosOrderSync {
       if (target.rank >= 2) data.startedAtUtc = ticket.startedAtUtc ?? now;
       if (target.rank === 4) {
         data.completedAtUtc = now;
-        // The POS posts the folio charge (charge to room); StayX's HaipSyncService does not.
-        if (ticket.billable) data.billingStatus = 'READY_FOR_PMS';
+        // Charge to room: the POS posts it to the HAIP folio (incl. GST and service charge), so
+        // StayX's HaipSyncService never does. Pay at delivery: collected at the door, no folio.
+        if (ticket.billable) {
+          data.billingStatus = ticket.paymentMethod === 'CHARGE_TO_ROOM' ? 'POSTED_VIA_POS' : 'COLLECT_ON_DELIVERY';
+        }
       }
       await tx.ticket.update({ where: { id: ticket.id }, data });
       await tx.ticketEvent.create({

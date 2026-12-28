@@ -41,6 +41,11 @@ export interface Order {
   roomNumber: string;
   status: OrderStatus;
   subtotal: string;
+  /** Subtotal + GST + service charge: what the folio is charged. Null on orders from before. */
+  grandTotal?: string | null;
+  /** 'staff' or 'guest_channel' (ordered in the StayX guest app). */
+  source?: string;
+  paymentMethod?: string;
   currencyCode: string;
   notes: string | null;
   placedBy: string | null;

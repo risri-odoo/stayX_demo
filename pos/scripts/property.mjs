@@ -6,6 +6,10 @@
 //        --timezone America/New_York [--key-env HAIP_KEY_DEMO] [--if-missing] [--dry-run]
 //   node scripts/property.mjs update --id <uuid> [--name ...] [--currency ...] [--timezone ...]
 //        [--key-env HAIP_KEY_X | --key-env none] [--active true|false] [--dry-run]
+//   add and update also take the hotel's charges (Step 5 of the StayX integration):
+//        [--gst 5] [--service-charge 10] [--post-payment-methods charge_to_room[,pay_at_delivery]]
+//        GST and service charge are % of the subtotal, added to every order and included in the
+//        folio charge. Only orders paid with a listed method are posted to the guest folio.
 //   node scripts/property.mjs check-menu-currency   (read-only: menu items whose currency isn't
 //        their hotel's, or whose hotel isn't registered; orders with them are refused)
 //
@@ -62,7 +66,7 @@ const isTimeZone = (tz) => {
 
 /** Checks and normalises the given fields; `required` lists those that must be present. */
 function validate(options, required) {
-  const allowed = new Set(['id', 'name', 'currency', 'timezone', 'key-env', 'active', 'dryRun', 'ifMissing']);
+  const allowed = new Set(['id', 'name', 'currency', 'timezone', 'key-env', 'active', 'gst', 'service-charge', 'post-payment-methods', 'dryRun', 'ifMissing']);
   for (const key of Object.keys(options)) if (!allowed.has(key)) fail(`unknown option --${key}`);
   for (const key of required) if (options[key] === undefined) fail(`--${key} is required`);
   const out = {};
@@ -94,6 +98,18 @@ function validate(options, required) {
     if (options.active !== 'true' && options.active !== 'false') fail('--active must be true or false');
     out.active = options.active === 'true';
   }
+  for (const [option, column] of [['gst', 'gst_rate_percent'], ['service-charge', 'service_charge_percent']]) {
+    if (options[option] === undefined) continue;
+    const value = Number(options[option]);
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(options[option]) || value < 0 || value > 100) fail(`--${option} must be a percentage from 0 to 100, e.g. 5`);
+    out[column] = value.toFixed(2);
+  }
+  if (options['post-payment-methods'] !== undefined) {
+    const methods = options['post-payment-methods'].split(',').map((m) => m.trim()).filter(Boolean);
+    const known = ['charge_to_room', 'pay_at_delivery'];
+    if (methods.some((m) => !known.includes(m))) fail(`--post-payment-methods takes a comma list of: ${known.join(', ')}`);
+    out.post_payment_methods = [...new Set(methods)].join(',');
+  }
   return out;
 }
 
@@ -110,8 +126,9 @@ function databaseUrl() {
 /** The SQL for add/update, with $n parameters (also what --dry-run prints). */
 function statementFor(command, fields, ifMissing = false) {
   if (command === 'add') {
-    const columns = ['id', 'name', 'currency_code', 'timezone', 'haip_api_key_env'];
-    const values = [fields.id, fields.name, fields.currency_code, fields.timezone, fields.haip_api_key_env ?? null];
+    const optional = ['gst_rate_percent', 'service_charge_percent', 'post_payment_methods'].filter((c) => fields[c] !== undefined);
+    const columns = ['id', 'name', 'currency_code', 'timezone', 'haip_api_key_env', ...optional];
+    const values = [fields.id, fields.name, fields.currency_code, fields.timezone, fields.haip_api_key_env ?? null, ...optional.map((c) => fields[c])];
     return {
       text: `insert into properties (${columns.join(', ')}) values (${columns.map((_, i) => `$${i + 1}`).join(', ')})${ifMissing ? ' on conflict (id) do nothing' : ''}`,
       values,
@@ -151,11 +168,11 @@ const postgres = createRequire(new URL('../apps/api/package.json', import.meta.u
 const sql = postgres(databaseUrl(), { max: 1, onnotice: () => {} });
 try {
   if (command === 'list') {
-    const rows = await sql`select id, name, currency_code, timezone, haip_api_key_env, active from properties order by name`;
+    const rows = await sql`select id, name, currency_code, timezone, haip_api_key_env, active, gst_rate_percent, service_charge_percent, post_payment_methods from properties order by name`;
     if (rows.length === 0) console.log('No properties yet. Add one with: node scripts/property.mjs add --id ... (see the top of this file)');
     for (const r of rows) {
       const key = r.haip_api_key_env ? `${r.haip_api_key_env} (${process.env[r.haip_api_key_env] ? 'set here' : 'NOT set here'})` : 'no HAIP key';
-      console.log(`${r.id}  ${r.active ? 'active  ' : 'INACTIVE'}  ${r.currency_code}  ${r.timezone.padEnd(20)}  ${key}  ${r.name}`);
+      console.log(`${r.id}  ${r.active ? 'active  ' : 'INACTIVE'}  ${r.currency_code}  ${r.timezone.padEnd(20)}  GST ${r.gst_rate_percent}% SC ${r.service_charge_percent}% posts ${r.post_payment_methods}  ${key}  ${r.name}`);
     }
   } else if (command === 'check-menu-currency') {
     const rows = await sql.unsafe(CHECK_MENU_CURRENCY);

@@ -17,7 +17,7 @@ import { HaipQueue } from '../haip/haip-queue.service.js';
 import { STAY_LOOKUP, type StayLookup } from '../haip/stay-lookup.js';
 import { canTransition, type OrderStatus } from './order-status.js';
 import { resolveStayBinding, type StayBinding } from './stay-binding.js';
-import { generateOrderNumber, priceOrder } from './order-pricing.js';
+import { generateOrderNumber, orderCharges, postsToFolio, priceOrder } from './order-pricing.js';
 import type { CreateOrderDto, ListOrdersDto } from './dto/order.dto.js';
 import type { AuthPrincipal } from '../auth/token-verifier.js';
 import { PROPERTY_DIRECTORY, type PropertyDirectory, type PropertyRecord } from '../properties/properties.service.js';
@@ -135,6 +135,7 @@ export class OrdersService {
               currencyCode,
               notes: dto.notes,
               placedBy: GUEST_CHANNEL_PLACED_BY,
+              ...orderCharges(subtotal, property),
               source: GUEST_CHANNEL,
               externalRef: dto.transactionId,
               externalRequestRef: dto.requestReference,
@@ -199,7 +200,7 @@ export class OrdersService {
     placedBy: string | undefined,
     binding: StayBinding,
     orderNumber: string,
-    property: Pick<PropertyRecord, 'name' | 'currencyCode'>,
+    property: Pick<PropertyRecord, 'name' | 'currencyCode' | 'gstRatePercent' | 'serviceChargePercent'>,
   ): Promise<OrderWithItems> {
     return this.db.transaction(async (tx) => {
       const ids = [...new Set(dto.items.map((i) => i.menuItemId))];
@@ -224,6 +225,7 @@ export class OrdersService {
           currencyCode: priced.currencyCode,
           notes: dto.notes,
           placedBy,
+          ...orderCharges(priced.subtotal, property),
           ...binding,
         })
         .returning();
@@ -276,6 +278,8 @@ export class OrdersService {
   }
 
   async updateStatus(id: string, propertyId: string, status: OrderStatus): Promise<Order> {
+    // Which payment methods this hotel posts to the folio (Step 5). Read before the transaction.
+    const hotel = status === 'delivered' ? await this.directory.find(propertyId) : null;
     const updated = await this.db.transaction(async (tx) => {
       const [current] = await tx
         .select({ status: orders.status })
@@ -308,7 +312,8 @@ export class OrdersService {
       // delivered order can never exist without its outbox row. The vendorTxnId
       // is deterministic and the unique index makes a repeat a no-op.
       let outboxId: string | undefined;
-      if (status === 'delivered') {
+      // Pay at delivery (or any method the hotel doesn't post) never reaches the folio.
+      if (status === 'delivered' && postsToFolio(row.paymentMethod, hotel)) {
         const [outbox] = await tx
           .insert(haipPostOutbox)
           .values({

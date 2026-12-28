@@ -34,6 +34,8 @@ export interface Order {
   currencyCode: string;
   notes: string | null;
   placedBy: string | null;
+  /** 'guest_channel': ordered by the guest in the StayX guest app. */
+  source?: string;
   deliveredAt: string | null;
   cancelledAt: string | null;
   createdAt: string;

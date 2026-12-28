@@ -44,7 +44,10 @@ export const OrderCard = memo(function OrderCard({ order, now, busy, onChangeSta
         </div>
         {/* Own line, so a normal room number never wraps. Only very long ones break. */}
         <div className="mt-1 text-5xl leading-none font-semibold break-all">{order.roomNumber}</div>
-        <div className="mt-1 font-mono text-sm text-telivity-slate">{order.orderNumber}</div>
+        <div className="mt-1 font-mono text-sm text-telivity-slate">
+          {order.orderNumber}
+          {order.source === 'guest_channel' && <span className="ml-2 font-sans font-semibold">· Guest app</span>}
+        </div>
       </div>
 
       <ul className="flex flex-col gap-2 text-xl">

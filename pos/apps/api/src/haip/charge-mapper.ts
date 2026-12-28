@@ -17,6 +17,10 @@ export interface ChargeableOrder {
   roomNumber: string;
   subtotal: string;
   currencyCode: string;
+  /** Subtotal + GST + service charge (Step 5). Null for orders from before Step 5. */
+  grandTotal?: string | null;
+  gstRatePercent?: string | null;
+  serviceChargePercent?: string | null;
   deliveredAt: Date | null;
   updatedAt: Date;
   items: readonly unknown[];
@@ -41,16 +45,29 @@ export function calendarDateIn(instant: Date, timeZone: string): string {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+/** "GST 5% + SC 10%" for the rates that are set; empty when none are. */
+export function chargesLabel(order: Pick<ChargeableOrder, 'gstRatePercent' | 'serviceChargePercent'>): string {
+  const parts: string[] = [];
+  const gst = new Decimal(order.gstRatePercent || '0');
+  const sc = new Decimal(order.serviceChargePercent || '0');
+  if (gst.gt(0)) parts.push(`GST ${gst.toString()}%`);
+  if (sc.gt(0)) parts.push(`SC ${sc.toString()}%`);
+  return parts.join(' + ');
+}
+
 /**
- * Map a delivered order to a HAIP folio charge. `amount` is the PRE-TAX
- * subtotal: HAIP applies tax itself, so adding it here would double-tax.
+ * Map a delivered order to a HAIP folio charge. `amount` is the order's grand total: the
+ * subtotal plus the hotel's GST and service charge (Step 5 of the StayX integration), which
+ * the description names. HAIP must have no tax rule of its own for food_beverage, or it would
+ * tax twice (the demo property has none). Orders from before Step 5 post their subtotal.
  */
 export function buildInboundCharge(order: ChargeableOrder, vendorTxnId: string, timeZone: string): InboundCharge {
-  const description = `Room service ${order.orderNumber} (${order.items.length} item lines)`;
+  const charges = chargesLabel(order);
+  const description = `Room service ${order.orderNumber} (${order.items.length} item lines)${charges ? ` incl. ${charges}` : ''}`;
   return {
     roomNumber: order.roomNumber,
     type: 'food_beverage',
-    amount: new Decimal(order.subtotal).toFixed(2),
+    amount: new Decimal(order.grandTotal ?? order.subtotal).toFixed(2),
     currencyCode: order.currencyCode,
     vendorTxnId,
     description: description.slice(0, MAX_DESCRIPTION),

@@ -695,6 +695,13 @@ The StayX guest app (`guest-app/` in this repo) sends in-room dining orders to t
 
 **Folio:** only the POS posts charges, on Delivered, through folio-inbound (§4). StayX's own `HaipSyncService` posting stays off (`HAIP_ENABLED=false`), so nothing is charged twice.
 
+**GST and service charge (Step 5):**
+- **Where the rates live:** each hotel has `gst_rate_percent`, `service_charge_percent` and `post_payment_methods` in `properties`, set with `scripts/property.mjs add|update --gst 5 --service-charge 10 --post-payment-methods charge_to_room`. The demo hotel uses 5, 10 and `charge_to_room`.
+- **How they're worked out:** every order, staff or guest, stores the rates and `tax_total`, `service_charge` and `grand_total`. Each is a percentage of the subtotal, rounded to cents, which is the same formula StayX uses, so both show the same total.
+- **What the folio gets:** the folio charge is `grand_total`, described as "Room service RS-… (n item lines) incl. GST 5% + SC 10%". HAIP must have no tax rule of its own for `food_beverage`, or it taxes twice. The demo property has none.
+- **Payment methods:** a delivered order whose payment method isn't in `post_payment_methods`, such as Pay at Delivery, gets no outbox row and never reaches the folio.
+- **Older orders:** orders from before Step 5 have no `grand_total` and post their subtotal, as before.
+
 **Not built yet:**
 - the status webhook has no persistent queue (it is lost if StayX is down for more than ~45 s);
 - StayX does not hear when the folio charge is posted.

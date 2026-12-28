@@ -283,10 +283,14 @@ function RecentOrders({ orders }: { orders: FeedOrder[] }) {
               <TableCell>
                 <OrderStatusBadge status={o.status} />
               </TableCell>
-              <TableCell strong>{o.roomNumber}</TableCell>
+              <TableCell strong>
+                {o.roomNumber}
+                {o.source === 'guest_channel' && <span className="ml-2 text-xs font-normal text-telivity-mid-grey">Guest app</span>}
+              </TableCell>
               <TableCell className="font-mono text-xs!">{o.orderNumber}</TableCell>
               <TableCell align="right" className="tabular-nums">
-                {formatPrice(o.subtotal, o.currencyCode)}
+                {formatPrice(o.grandTotal ?? o.subtotal, o.currencyCode)}
+                {o.paymentMethod === 'pay_at_delivery' && <span className="block text-xs text-telivity-mid-grey">Pay at delivery</span>}
               </TableCell>
               <TableCell align="right" className="tabular-nums">
                 {formatAge(o.createdAt, now)}

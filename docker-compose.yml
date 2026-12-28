@@ -198,7 +198,7 @@ services:
     container_name: stayx-pos-init
     command: >-
       sh -c "pnpm --filter @stayx/database run db:migrate &&
-      node scripts/property.mjs add --id a0000001-0000-4000-a000-000000000001 --name 'Demo hotel'
+      node scripts/property.mjs add --id a0000001-0000-4000-a000-000000000001 --name 'Demo hotel' --gst 5 --service-charge 10 --post-payment-methods charge_to_room
       --currency USD --timezone America/New_York --key-env HAIP_KEY_DEMO --if-missing"
     environment:
       DATABASE_URL: postgres://stayx:stayx@pos-postgres:5432/stayx_pos

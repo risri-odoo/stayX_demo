@@ -88,3 +88,44 @@ export function generateOrderNumber(now: Date = new Date()): string {
   const suffix = Array.from(randomBytes(4), (b) => ORDER_NUMBER_ALPHABET[b % ORDER_NUMBER_ALPHABET.length]).join('');
   return `RS-${yy}${mm}${dd}-${suffix}`;
 }
+
+/** The hotel's charge settings (properties row). */
+export interface HotelCharges {
+  gstRatePercent: string;
+  serviceChargePercent: string;
+  postPaymentMethods: string;
+}
+
+/** The order columns for its charges (Step 5): rates, amounts and the folio total. */
+export interface OrderChargeColumns {
+  gstRatePercent: string;
+  serviceChargePercent: string;
+  taxTotal: string;
+  serviceCharge: string;
+  grandTotal: string;
+}
+
+const pct = (amount: Decimal, rate: string) => amount.mul(new Decimal(rate || '0')).div(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+
+/**
+ * GST and service charge, each a percentage of the subtotal and rounded to cents, the same way
+ * the StayX guest app computes them, so both show the same total.
+ */
+export function orderCharges(subtotal: string | Decimal, hotel: Pick<HotelCharges, 'gstRatePercent' | 'serviceChargePercent'>): OrderChargeColumns {
+  const sub = new Decimal(subtotal);
+  const tax = pct(sub, hotel.gstRatePercent);
+  const sc = pct(sub, hotel.serviceChargePercent);
+  return {
+    gstRatePercent: new Decimal(hotel.gstRatePercent || '0').toFixed(2),
+    serviceChargePercent: new Decimal(hotel.serviceChargePercent || '0').toFixed(2),
+    taxTotal: tax.toFixed(2),
+    serviceCharge: sc.toFixed(2),
+    grandTotal: sub.add(tax).add(sc).toFixed(2),
+  };
+}
+
+/** Whether a delivered order with this payment method is posted to the guest folio. */
+export function postsToFolio(paymentMethod: string | null | undefined, hotel: Pick<HotelCharges, 'postPaymentMethods'> | null): boolean {
+  const allowed = (hotel?.postPaymentMethods ?? 'charge_to_room').split(',').map((m) => m.trim()).filter(Boolean);
+  return allowed.includes(paymentMethod ?? 'charge_to_room');
+}
