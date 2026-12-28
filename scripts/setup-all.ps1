@@ -228,12 +228,13 @@ $GuestSpEnv = Join-Path $Secrets 'stayx-guest-haip-sp.env'
 & (Join-Path $Root 'pos\scripts\keycloak\setup-stay-lookup-sp.ps1') -Container stayx-keycloak -ApiContainer stayx-haip-api `
   -ClientId 'stayx-guest' -PropertyIds @($PropertyId) -Permissions 'reservations.read,folios.read,ops.manage' `
   -OutFile $GuestSpEnv -DisplayName 'StayX guest app (HAIP service principal)'
-# ops.read (read service requests back) is not in HAIP's integration:link allowlist, so it is
-# added to the role through HAIP's own admin API. integration:link resets the role, hence every run.
+# ops.read and housekeeping.read (read service requests and their linked housekeeping tasks
+# back, read-only) are not in HAIP's integration:link allowlist, so they are added to the role
+# through HAIP's own admin API. integration:link resets the role, hence every run.
 $rolesUrl = "http://localhost:3000/api/v1/admin/roles?propertyId=$PropertyId"
 $role = @(Invoke-RestMethod -Uri $rolesUrl | ForEach-Object { $_ }) | Where-Object { $_.key -eq 'integration_stayx-guest' } | Select-Object -First 1
 if (-not $role) { throw 'HAIP role integration_stayx-guest not found after integration:link.' }
-$perms = @(@($role.permissions | ForEach-Object { $_ }) + 'ops.read' | Select-Object -Unique)
+$perms = @(@($role.permissions | ForEach-Object { $_ }) + 'ops.read' + 'housekeeping.read' | Select-Object -Unique)
 Invoke-RestMethod -Method Put -Uri "http://localhost:3000/api/v1/admin/roles/$($role.id)/permissions?propertyId=$PropertyId" `
   -ContentType 'application/json' -Body (@{ permissionKeys = $perms } | ConvertTo-Json -Compress) | Out-Null
 Write-Host "  role integration_stayx-guest: $($perms -join ', ')"

@@ -64,4 +64,18 @@ describe('guest requests -> HAIP service requests', () => {
     expect(ticketChangeFor('cancelled', { status: 'PENDING', cancelled: false })).toEqual({ cancel: true });
     expect(ticketChangeFor('done', { status: 'PENDING', cancelled: true })).toBeNull();
   });
+
+  it('follows the linked housekeeping task when there is one (HAIP staff work the task)', () => {
+    const pending = { status: 'PENDING', cancelled: false };
+    // create-task sets the request in_progress at once; the task says nobody started yet
+    expect(ticketChangeFor('in_progress', pending, 'pending')).toEqual({ status: 'STAFF_ASSIGNED' });
+    expect(ticketChangeFor('in_progress', pending, 'assigned')).toEqual({ status: 'STAFF_ASSIGNED' });
+    expect(ticketChangeFor('in_progress', { status: 'STAFF_ASSIGNED', cancelled: false }, 'in_progress')).toEqual({ status: 'IN_PROGRESS' });
+    expect(ticketChangeFor('in_progress', { status: 'IN_PROGRESS', cancelled: false }, 'completed')).toEqual({ status: 'COMPLETED' });
+    expect(ticketChangeFor('in_progress', { status: 'IN_PROGRESS', cancelled: false }, 'inspected')).toEqual({ status: 'COMPLETED' });
+    expect(ticketChangeFor('in_progress', { status: 'IN_PROGRESS', cancelled: false }, 'skipped')).toBeNull();
+    // the request closed in HAIP wins, whatever the task says
+    expect(ticketChangeFor('done', { status: 'STAFF_ASSIGNED', cancelled: false }, 'assigned')).toEqual({ status: 'COMPLETED' });
+    expect(ticketChangeFor('cancelled', { status: 'STAFF_ASSIGNED', cancelled: false }, 'assigned')).toEqual({ cancel: true });
+  });
 });

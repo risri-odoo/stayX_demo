@@ -6,8 +6,11 @@
  *   get priority 10 and a linked high-priority housekeeping task (`POST /:id/create-task`), so
  *   they show as "High" on HAIP's Housekeeping page.
  * - HAIP has no webhooks for service requests, so StayX polls `GET /service-requests/:id`
- *   (ops.read) every HAIP_SERVICE_REQUEST_POLL_MS and moves the guest's ticket forward:
- *   in_progress -> IN_PROGRESS, done -> COMPLETED, cancelled -> cancelled.
+ *   (ops.read) every HAIP_SERVICE_REQUEST_POLL_MS, and the linked housekeeping task if there is
+ *   one (`GET /housekeeping/tasks/:id`, housekeeping.read), and moves the guest's ticket forward:
+ *   task created or assigned -> STAFF_ASSIGNED, started -> IN_PROGRESS, completed -> COMPLETED;
+ *   request done -> COMPLETED, cancelled -> cancelled. HAIP's dashboard can only create a task
+ *   from a request (not close it), so the task is how front-desk staff move it along.
  * - A guest cancelling a still-pending request also cancels it in HAIP (best effort).
  *
  * HAIP has no idempotency key for service requests: before posting, StayX looks for an open
@@ -90,14 +93,23 @@ export function haipRequestBody(
 }
 
 const RANK: Record<string, number> = { PENDING: 0, STAFF_ASSIGNED: 1, IN_PROGRESS: 2, COMPLETED: 4 };
+type Target = 'STAFF_ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED';
 
-/** What the guest's ticket should become for a HAIP status, or null for no change. */
-export function ticketChangeFor(haipStatus: string, current: { status: string; cancelled: boolean }) {
+/**
+ * What the guest's ticket should become for the HAIP request status and, when the request has
+ * a linked housekeeping task, that task's status; null for no change. Forward only.
+ */
+export function ticketChangeFor(haipStatus: string, current: { status: string; cancelled: boolean }, taskStatus?: string | null) {
   if (current.cancelled) return null;
   if (haipStatus === 'cancelled') return { cancel: true as const };
-  const target = haipStatus === 'done' ? 'COMPLETED' : haipStatus === 'in_progress' ? 'IN_PROGRESS' : null;
+  let target: Target | null = null;
+  if (haipStatus === 'done') target = 'COMPLETED';
+  else if (taskStatus === 'completed' || taskStatus === 'inspected') target = 'COMPLETED';
+  else if (taskStatus === 'in_progress') target = 'IN_PROGRESS';
+  else if (taskStatus === 'pending' || taskStatus === 'assigned') target = 'STAFF_ASSIGNED';
+  else if (haipStatus === 'in_progress' && !taskStatus) target = 'IN_PROGRESS';
   if (!target || RANK[target]! <= (RANK[current.status] ?? 0)) return null;
-  return { status: target as 'IN_PROGRESS' | 'COMPLETED' };
+  return { status: target };
 }
 
 export class HaipServiceRequestSync {
@@ -226,7 +238,20 @@ export class HaipServiceRequestSync {
         logger.warn('HAIP service request poll failed', { ticket: ticket.requestReference, error: (error as Error).message });
         continue;
       }
-      const change = ticketChangeFor(String(haip.status ?? ''), { status: ticket.status, cancelled: Boolean(ticket.cancelledAtUtc) });
+      const taskId = haip.linkedTaskId ?? ticket.haipTaskId;
+      let taskStatus: string | null = null;
+      if (taskId) {
+        try {
+          const task: { status?: string } = await this.client.get(
+            `/housekeeping/tasks/${encodeURIComponent(taskId)}?propertyId=${encodeURIComponent(this.propertyId)}`,
+          );
+          taskStatus = task.status ?? null;
+        } catch (error) {
+          // Without housekeeping.read the request status alone is used.
+          logger.warn('HAIP housekeeping task poll failed', { ticket: ticket.requestReference, error: (error as Error).message });
+        }
+      }
+      const change = ticketChangeFor(String(haip.status ?? ''), { status: ticket.status, cancelled: Boolean(ticket.cancelledAtUtc) }, taskStatus);
       if (!change) continue;
       const now = new Date();
       if ('cancel' in change) {
@@ -243,8 +268,8 @@ export class HaipServiceRequestSync {
         const data: Record<string, unknown> = {
           status: change.status,
           acceptedAtUtc: ticket.acceptedAtUtc ?? now,
-          startedAtUtc: ticket.startedAtUtc ?? now,
           assignedStaffName: ticket.assignedStaffName ?? 'Hotel staff',
+          ...(change.status === 'STAFF_ASSIGNED' ? {} : { startedAtUtc: ticket.startedAtUtc ?? now }),
           ...(change.status === 'COMPLETED' ? { completedAtUtc: now } : {}),
           ...(haip.linkedTaskId && !ticket.haipTaskId ? { haipTaskId: haip.linkedTaskId } : {}),
         };
@@ -253,15 +278,22 @@ export class HaipServiceRequestSync {
           prisma.ticketEvent.create({
             data: {
               ticketId: ticket.id,
-              eventType: change.status === 'COMPLETED' ? 'TICKET_COMPLETED' : 'TICKET_PROGRESS',
+              eventType: change.status === 'COMPLETED' ? 'TICKET_COMPLETED' : change.status === 'STAFF_ASSIGNED' ? 'TICKET_ACCEPTED' : 'TICKET_PROGRESS',
               fromStatus: ticket.status, toStatus: change.status,
-              actorType: 'STAFF', actorName: 'Hotel staff (HAIP)', details: { haipStatus: haip.status },
+              actorType: 'STAFF', actorName: 'Hotel staff (HAIP)', details: { haipStatus: haip.status, haipTaskStatus: taskStatus },
             },
           }),
         ]);
       }
       const full = await prisma.ticket.findUniqueOrThrow({ where: { id: ticket.id }, include: ticketInclude });
-      const socketEvent = 'cancel' in change || change.status !== 'COMPLETED' ? SOCKET_EVENTS.TICKET_UPDATED : SOCKET_EVENTS.TICKET_COMPLETED;
+      const socketEvent =
+        'cancel' in change
+          ? SOCKET_EVENTS.TICKET_UPDATED
+          : change.status === 'COMPLETED'
+            ? SOCKET_EVENTS.TICKET_COMPLETED
+            : change.status === 'STAFF_ASSIGNED'
+              ? SOCKET_EVENTS.TICKET_ACCEPTED
+              : SOCKET_EVENTS.TICKET_UPDATED;
       emitEvent([sessionRoom(ticket.guestSessionId), receptionRoom(ticket.hotelId)], socketEvent, serializeTicket(full));
     }
   }

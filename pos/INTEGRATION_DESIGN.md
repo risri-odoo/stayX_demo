@@ -709,9 +709,9 @@ The StayX guest app (`guest-app/` in this repo) sends in-room dining orders to t
 - **Linking:** guest-app order lines are linked to the POS menu item with the same code (`menu_item_id`); an unknown code is still accepted as a free-text line.
 
 **Guest requests to HAIP (Step 6):**
-- **What goes:** StayX housekeeping (`SERVICE_REQUEST`), maintenance and emergency tickets become HAIP service requests (`POST /service-requests`, `stayx-guest` with `ops.manage` + `ops.read`), with the HAIP room and stay, the guest's note, and "StayX ref <reference>" in the description. The POS is not involved.
+- **What goes:** StayX housekeeping (`SERVICE_REQUEST`), maintenance and emergency tickets become HAIP service requests (`POST /service-requests`, `stayx-guest` with `ops.manage`, `ops.read` and `housekeeping.read`), with the HAIP room and stay, the guest's note, and "StayX ref <reference>" in the description. The POS is not involved.
 - **Priority:** emergency 10 (title starts "EMERGENCY -") plus a linked housekeeping task (`POST /:id/create-task`), shown as "High" on HAIP's Housekeeping board; HIGH maintenance 5; normal 1.
-- **Status back:** HAIP has no service-request webhooks, so StayX polls each open request every 10 s: `in_progress` -> IN_PROGRESS, `done` -> COMPLETED, `cancelled` -> cancelled. A guest cancelling a pending request cancels it in HAIP.
+- **Status back:** HAIP has no service-request webhooks, so StayX polls each open request, and its linked housekeeping task, every 10 s. HAIP's dashboard can only create a task from a request, so staff move a request along by its task: task created or assigned -> Accepted (STAFF_ASSIGNED), started -> IN_PROGRESS, completed -> COMPLETED. A request set to `done` or `cancelled` through the API wins. A guest cancelling a pending request cancels it in HAIP.
 - **Retries:** a 30 s sweep re-sends requests HAIP didn't take; before posting it looks for an open request with the same StayX reference (HAIP has no idempotency key).
 - **Switch:** `HAIP_SERVICE_REQUESTS_ENABLED` (on in the demo stack). HAIP_REQUESTS.md N19 lists what HAIP could add.
 
