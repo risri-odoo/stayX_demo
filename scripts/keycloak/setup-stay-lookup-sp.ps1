@@ -22,8 +22,9 @@
   ..\secrets\keycloak-local.env (KC_ADMIN_PASSWORD=...), and is never printed.
   The kcadm helpers are the same as in setup-pos-login.ps1.
 
-  Status (2026-12-28): syntax-checked only. It repeats the Phase 1 manual steps (AUDIT.md §15)
-  but has not yet been run against Keycloak.
+  Run against the local Keycloak 24 and HAIP 467b6d7 on 2026-12-28 (AUDIT.md §18): it updated
+  the client and mappers set up by hand in Phase 1 (§15) without duplicating them, kept the
+  secret, reused the HAIP link, and the room 101 live check passed with the file it wrote.
 
 .EXAMPLE
   .\scripts\keycloak\setup-stay-lookup-sp.ps1
@@ -42,7 +43,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Kcadm = '/opt/keycloak/bin/kcadm.sh'
-$SecretsDir = Join-Path $PSScriptRoot '..\..\..\secrets'
+$SecretsDir = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\secrets'))
 $SecretsFile = Join-Path $SecretsDir 'keycloak-local.env'
 $OutFile = Join-Path $SecretsDir 'stayx-pos-sp.env'
 # Least privilege for the stay lookup (decided 2026-11-23, AUDIT.md item 24): no guests.read.
@@ -98,14 +99,26 @@ function Get-ClientUuid([string]$Id) {
   if ($uuid) { return $uuid.Split("`n")[0].Trim() } else { return $null }
 }
 
-function Set-Mapper([string]$ClientUuid, [hashtable]$Mapper) {
-  $existing = Invoke-Kcadm @('get', "clients/$ClientUuid/protocol-mappers/models", '-r', $Realm) | ConvertFrom-Json
-  $found = @($existing | Where-Object { $_.name -eq $Mapper.name })
+# Finds existing mappers by what they do (type plus the key setting given in $MatchKey), not by
+# name, so a client set up by hand under other names is updated rather than duplicated. The first
+# match is updated; any further matches are deleted.
+function Set-Mapper([string]$ClientUuid, [hashtable]$Mapper, [string]$MatchKey) {
+  # Windows PowerShell's ConvertFrom-Json returns a JSON array as ONE object; enumerate it.
+  $existing = @(Invoke-Kcadm @('get', "clients/$ClientUuid/protocol-mappers/models", '-r', $Realm) | ConvertFrom-Json | ForEach-Object { $_ })
+  $found = @($existing | Where-Object {
+    $_.protocolMapper -eq $Mapper.protocolMapper -and $_.config.$MatchKey -eq $Mapper.config[$MatchKey]
+  })
   if ($found.Count -gt 0) {
     $Mapper.id = $found[0].id
     Invoke-Kcadm @('update', "clients/$ClientUuid/protocol-mappers/models/$($found[0].id)", '-r', $Realm, '-f', '-') ($Mapper | ConvertTo-Json -Depth 6 -Compress) | Out-Null
+    Write-Host "  updated mapper $($Mapper.name)"
+    foreach ($extra in ($found | Select-Object -Skip 1)) {
+      Invoke-Kcadm @('delete', "clients/$ClientUuid/protocol-mappers/models/$($extra.id)", '-r', $Realm) | Out-Null
+      Write-Host "  removed duplicate mapper $($extra.name)"
+    }
   } else {
     Invoke-Kcadm @('create', "clients/$ClientUuid/protocol-mappers/models", '-r', $Realm, '-f', '-') ($Mapper | ConvertTo-Json -Depth 6 -Compress) | Out-Null
+    Write-Host "  created mapper $($Mapper.name)"
   }
 }
 
@@ -136,16 +149,16 @@ if ($uuid) {
   Write-Host "  created"
 }
 Set-Mapper $uuid @{
-  name = 'haip-api audience'; protocol = 'openid-connect'; protocolMapper = 'oidc-audience-mapper'
+  name = 'haip-api-audience'; protocol = 'openid-connect'; protocolMapper = 'oidc-audience-mapper'
   config = @{ 'included.client.audience' = 'haip-api'; 'access.token.claim' = 'true'; 'id.token.claim' = 'false' }
-}
+} -MatchKey 'included.client.audience'
 Set-Mapper $uuid @{
-  name = 'property_ids'; protocol = 'openid-connect'; protocolMapper = 'oidc-hardcoded-claim-mapper'
+  name = 'property-ids'; protocol = 'openid-connect'; protocolMapper = 'oidc-hardcoded-claim-mapper'
   config = @{
     'claim.name' = 'property_ids'; 'claim.value' = (ConvertTo-Json -InputObject @($PropertyIds) -Compress); 'jsonType.label' = 'JSON'
     'access.token.claim' = 'true'; 'id.token.claim' = 'false'; 'userinfo.token.claim' = 'false'
   }
-}
+} -MatchKey 'claim.name'
 
 $sub = (Invoke-Kcadm @('get', "clients/$uuid/service-account-user", '-r', $Realm, '--fields', 'id') | ConvertFrom-Json).id
 if (-not $sub) { throw "No service-account user for $ClientId." }

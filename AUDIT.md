@@ -630,3 +630,16 @@ HAIP pulled by the user to `467b6d7` (6 commits: `02ad17f`, `0c6e5b1`, `df89274`
 - HAIP: the 22.00 USD charge on David P.'s folio. Restore the backup above to undo it.
 - POS `stayx_pos`: order `RS-261228-EL06`, posted. 3 older charges (October) remain parked as "Hotel not set up".
 - All HAIP and POS containers stopped afterwards. `stayx_pos_live` untouched.
+
+### Stay-lookup service principal script (2026-12-28)
+
+`scripts/keycloak/setup-stay-lookup-sp.ps1` (for `SETUP.md` step 6a) was run twice against the local Keycloak and HAIP `467b6d7`, after a Keycloak backup (`..\backups\keycloak-before-sp-script-20261228-152428.dump`).
+- **Two script bugs found and fixed before anything was duplicated:**
+  - it looked mappers up by name, but the Phase 1 ones are named `haip-api-audience` and `property-ids`. It now matches them by type and claim, updates the first match, deletes any extras, and uses the Phase 1 names;
+  - Windows PowerShell returned the mapper list as one object, so every mapper "matched". The first failed run changed only the client, with the same settings.
+- **Result:**
+  - client `stayx-pos` keeps its 5 mappers, with no duplicates;
+  - the secret is unchanged (same SHA-256 prefix in Keycloak and in `stayx-pos-sp.env`, compared without printing it);
+  - the settings file has the same keys and values;
+  - the HAIP link was reused (same `keycloak_sub` `8cf2f6c9-…`, nothing created), and role `integration_stayx-pos` still has only `reservations.read` and `folios.read`.
+- **Live check with the file it wrote:** 15/15. Order `RS-261228-M9MY` was posted; David P.'s folio now has 5 charges, including two 22.00 USD room-service charges from today's checks.
