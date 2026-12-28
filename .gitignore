@@ -1,0 +1,21 @@
+# Local passwords and keys: never committed. Only the folder's README is tracked.
+secrets/*
+!secrets/README.md
+
+# Local settings
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output (each subproject also has its own .gitignore)
+node_modules/
+dist/
+
+# Database backups taken during testing
+backups/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
