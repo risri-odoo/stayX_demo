@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Builds
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs & Temp
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+tmp/
+.DS_Store
+
+# Uploads & Generated QR outputs
+uploads/
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+generated-qrs/
+
+# Databases & Local Dumps
+*.sqlite
+*.db
+*.sql.gz
+*.dump
+apps/api/prisma/dev.db*
+
+# Test artifacts
+coverage/
+playwright-report/
+test-results/
+
+# Confidential reference documents (kept local only)
+StayX_Guest_PWA_Final_Design_v8.pdf
+StayX_Software_Product_Specification_v1.2.pdf
+*.pages
+
+# Legacy Excel template (superseded by blank StayX_Final_Request_Integration.xlsx)
+docs/integration/StayX_Transactions_Integration_Template.xlsx

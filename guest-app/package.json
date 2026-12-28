@@ -1,0 +1,37 @@
+{
+  "name": "stayx-guest-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StayX Digital Guest Services Portal - Mobile-first Guest PWA & Backend API",
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/guest-web"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace=packages/shared && concurrent=\"npx concurrently -k -n api,web\" && $concurrent \"npm run dev --workspace=apps/api\" \"npm run dev --workspace=apps/guest-web\"",
+    "dev:api": "npm run build --workspace=packages/shared && npm run dev --workspace=apps/api",
+    "dev:web": "npm run build --workspace=packages/shared && npm run dev --workspace=apps/guest-web",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/api && npm run build --workspace=apps/guest-web",
+    "build:shared": "npm run build --workspace=packages/shared",
+    "build:api": "npm run build --workspace=packages/shared && npm run build --workspace=apps/api",
+    "build:web": "npm run build --workspace=packages/shared && npm run build --workspace=apps/guest-web",
+    "typecheck": "npm run build --workspace=packages/shared && npm run typecheck --workspace=apps/api && npm run typecheck --workspace=apps/guest-web",
+    "test": "npm run build --workspace=packages/shared && npm run test --workspace=apps/api && npm run test --workspace=apps/guest-web",
+    "test:e2e": "npm run test:e2e --workspace=apps/guest-web",
+    "db:generate": "npm run prisma:generate --workspace=apps/api",
+    "db:migrate": "npm run prisma:migrate --workspace=apps/api",
+    "db:push": "npm run prisma:push --workspace=apps/api",
+    "db:seed": "npm run seed --workspace=apps/api",
+    "qr:generate": "tsx scripts/generate-room-qrs.ts",
+    "excel:template": "tsx scripts/generate-excel-template.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

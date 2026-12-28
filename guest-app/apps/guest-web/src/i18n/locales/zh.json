@@ -1,0 +1,38 @@
+{
+  "common": {
+    "sos": "SOS",
+    "back": "返回",
+    "cancel": "取消",
+    "continue": "继续",
+    "submit": "提交",
+    "skip": "跳过",
+    "backToHome": "返回首页",
+    "myRequests": "我的请求",
+    "chatWithReception": "联系前台",
+    "room": "房间",
+    "pending": "待处理",
+    "staffAssigned": "已指派员工",
+    "inProgress": "处理中",
+    "completed": "已完成",
+    "available": "可提供"
+  },
+  "splash": { "validating": "正在验证宾客会话..." },
+  "home": {
+    "morning": "早上好，{{name}}",
+    "afternoon": "下午好，{{name}}",
+    "evening": "晚上好，{{name}}",
+    "wifiCopy": "复制 Wi-Fi",
+    "checkout": "{{time}} 退房",
+    "liveBill": "实时账单",
+    "quickRequests": "一键快捷请求",
+    "departments": "服务部门",
+    "quick": { "water": "饮用水", "towels": "毛巾", "cleanRoom": "打扫房间", "lateCheckout": "延迟退房" },
+    "dept": { "dining": "客房送餐", "housekeeping": "客房清洁与服务", "maintenance": "工程维修", "frontDesk": "前台接待" }
+  },
+  "nav": { "home": "首页", "requests": "请求", "chat": "聊天", "bill": "账单" },
+  "housekeeping": { "title": "客房清洁与服务" },
+  "maintenance": { "title": "工程维修" },
+  "emergency": { "title": "紧急援助" },
+  "chat": { "title": "联系前台", "online": "前台在线", "placeholder": "输入消息" },
+  "requests": { "title": "我的请求" }
+}
