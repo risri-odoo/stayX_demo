@@ -702,6 +702,12 @@ The StayX guest app (`guest-app/` in this repo) sends in-room dining orders to t
 - **Payment methods:** a delivered order whose payment method isn't in `post_payment_methods`, such as Pay at Delivery, gets no outbox row and never reaches the folio.
 - **Older orders:** orders from before Step 5 have no `grand_total` and post their subtotal, as before.
 
+**Shared menu (Step 3):**
+- **One file:** `menu/demo-menu.json` at the repo root lists every item of both demo menus (18), each with a shared code, category, and an INR and/or USD price. A missing price is converted with `fxInrPerUsd` (demo rate 83; INR rounded to 10, USD to 0.50).
+- **Sync:** `scripts/sync-menu.ps1` upserts by code into the POS (`scripts/menu-sync.mjs`; old seed items without a code are adopted by name) and into StayX (`syncMenu.ts`; StayX items not in the file are made unavailable). Safe to re-run.
+- **Prices:** both sides keep `price_inr` and `price_usd` (StayX also per portion and add-on); the active price follows the hotel currency. A manager's price edit in the POS updates the column of the current currency.
+- **Linking:** guest-app order lines are linked to the POS menu item with the same code (`menu_item_id`); an unknown code is still accepted as a free-text line.
+
 **Not built yet:**
 - the status webhook has no persistent queue (it is lost if StayX is down for more than ~45 s);
 - StayX does not hear when the folio charge is posted.

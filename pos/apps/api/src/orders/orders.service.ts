@@ -120,6 +120,10 @@ export class OrdersService {
       confirmedGuestName: dto.guestName,
     });
 
+    // Lines are linked to the POS menu item with the same shared code (menu/demo-menu.json);
+    // an unknown code is still accepted, as a free-text line.
+    const byCode = await this.menuService.idsByCode(dto.propertyId, dto.items.map((i) => i.code));
+
     let order: OrderWithItems | undefined;
     for (let attempt = 1; !order; attempt++) {
       try {
@@ -149,7 +153,7 @@ export class OrdersService {
               lines.map((l) => ({
                 propertyId: dto.propertyId,
                 orderId: row!.id,
-                menuItemId: null,
+                menuItemId: byCode.get(l.code) ?? null,
                 name: l.name,
                 unitPrice: l.unit.toFixed(2),
                 quantity: l.quantity,

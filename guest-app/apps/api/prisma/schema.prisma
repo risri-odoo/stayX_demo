@@ -184,6 +184,9 @@ model MenuItem {
   translations     Json     @default("{}")
   price            Decimal  @db.Decimal(10, 2)
   currency         String   @default("INR")
+  // Demo INR/USD switch (menu/demo-menu.json): price follows the hotel currency.
+  priceInr         Decimal? @map("price_inr") @db.Decimal(10, 2)
+  priceUsd         Decimal? @map("price_usd") @db.Decimal(10, 2)
   mealTypes        Json     @default("[\"ALL\"]") @map("meal_types")
   imageUrl         String?  @map("image_url")
   isVegetarian     Boolean  @default(true) @map("is_vegetarian")
@@ -215,6 +218,8 @@ model MenuAddOn {
   name         String
   translations Json     @default("{}")
   priceDelta   Decimal  @default(0) @map("price_delta") @db.Decimal(10, 2)
+  priceDeltaInr Decimal? @map("price_delta_inr") @db.Decimal(10, 2)
+  priceDeltaUsd Decimal? @map("price_delta_usd") @db.Decimal(10, 2)
   isAvailable  Boolean  @default(true) @map("is_available")
 
   menuItem MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)

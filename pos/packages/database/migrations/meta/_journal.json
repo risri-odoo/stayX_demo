@@ -43,6 +43,13 @@
       "when": 1798467004852,
       "tag": "0005_order_charges",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798467819495,
+      "tag": "0006_menu_codes",
+      "breakpoints": true
     }
   ]
 }

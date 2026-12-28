@@ -14,6 +14,10 @@
   5. The demo hotel's HAIP folio key (secrets\haip-key-demo.env), only if there isn't a working one.
   6. Restarts the POS API so it reads the files from steps 4 and 5.
   7. The demo menu, through a temporary POS API with login off (it never leaves Docker).
+  8. Guest app HAIP service account (stayx-guest).
+  9. Guest channel: Keycloak client for guest app orders into the POS, and the status webhook secret.
+  10. Guest app sync with HAIP and the QR/PIN sheet (scripts\sync-guest-app.ps1).
+  11. Shared menu, INR and USD prices, into the POS and the guest app (scripts\sync-menu.ps1).
   The demo hotel itself is registered by the stack's pos-init job.
   Passwords and keys are never printed.
 
@@ -254,6 +258,9 @@ Wait-Http 'http://localhost:8088/api/v1/health' 120 'StayX guest app (8088)'
 # --- 10. Guest app: hotel, rooms and stays from HAIP; QR/PIN sheet -----------------------------
 Write-Step '10. Guest app: sync with HAIP and write the QR/PIN sheet'
 & (Join-Path $PSScriptRoot 'sync-guest-app.ps1')
+
+Write-Step '11. Shared menu (menu\demo-menu.json) into the POS and the guest app'
+& (Join-Path $PSScriptRoot 'sync-menu.ps1')
 
 # --- Done ------------------------------------------------------------------------------------
 Write-Step 'Ready'

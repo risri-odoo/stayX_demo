@@ -71,7 +71,8 @@ function makeService(db: unknown, notifier?: GuestChannelNotifier) {
   const events = { emitOrderCreated: vi.fn(), emitOrderStatusChanged: vi.fn() };
   const service = new OrdersService(
     db as Db,
-    {} as MenuService,
+    // Only Paneer Tikka is on the POS menu under its shared code; Butter Naan stays free text.
+    { idsByCode: vi.fn(async () => new Map([['PANEER_TIKKA', 'menu-paneer']])) } as unknown as MenuService,
     events as unknown as OrderEventsService,
     { enqueue: vi.fn().mockResolvedValue(undefined) } as unknown as HaipQueue,
     new FakeStayLookup(demoStays()),
@@ -107,8 +108,8 @@ describe('guest channel: OrdersService.createFromGuestChannel', () => {
     });
     // StayX's unit prices are kept; portion/spice/add-ons arrive as the line note.
     expect(inserted[1]).toEqual([
-      expect.objectContaining({ name: 'Paneer Tikka', unitPrice: '9.50', quantity: 2, lineTotal: '19.00', notes: 'Large · Spicy', menuItemId: null }),
-      expect.objectContaining({ name: 'Butter Naan', unitPrice: '4.00', quantity: 2, lineTotal: '8.00' }),
+      expect.objectContaining({ name: 'Paneer Tikka', unitPrice: '9.50', quantity: 2, lineTotal: '19.00', notes: 'Large · Spicy', menuItemId: 'menu-paneer' }),
+      expect.objectContaining({ name: 'Butter Naan', unitPrice: '4.00', quantity: 2, lineTotal: '8.00', menuItemId: null }),
     ]);
     expect(events.emitOrderCreated).toHaveBeenCalledWith(order);
   });

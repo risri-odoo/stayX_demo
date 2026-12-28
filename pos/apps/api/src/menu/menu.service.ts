@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { menuItems } from '@stayx/database';
 import { DRIZZLE, type Db } from '../database/database.module.js';
 import { PROPERTY_DIRECTORY, type PropertyDirectory } from '../properties/properties.service.js';
@@ -30,6 +30,7 @@ export class MenuService {
         description: dto.description,
         price: dto.price,
         currencyCode: property.currencyCode,
+        ...pricesFor(property.currencyCode, dto.price),
         isAvailable: dto.isAvailable ?? true,
         sortOrder: dto.sortOrder ?? 0,
       })
@@ -54,6 +55,9 @@ export class MenuService {
       .set({
         name: dto.name,
         price: dto.price,
+        // Keep the per-currency price of the hotel's current currency in step (demo INR/USD switch).
+        priceInr: dto.price === undefined ? undefined : sql`case when ${menuItems.currencyCode} = 'INR' then ${dto.price}::numeric else ${menuItems.priceInr} end`,
+        priceUsd: dto.price === undefined ? undefined : sql`case when ${menuItems.currencyCode} = 'USD' then ${dto.price}::numeric else ${menuItems.priceUsd} end`,
         category: dto.category,
         description: dto.description,
         isAvailable: dto.isAvailable,
@@ -66,6 +70,17 @@ export class MenuService {
     return item;
   }
 
+  /** Menu item ids by shared code, for linking guest-app order lines. */
+  async idsByCode(propertyId: string, codes: string[]): Promise<Map<string, string>> {
+    const wanted = [...new Set(codes.filter(Boolean))];
+    if (wanted.length === 0) return new Map();
+    const rows = await this.db
+      .select({ id: menuItems.id, code: menuItems.code })
+      .from(menuItems)
+      .where(and(eq(menuItems.propertyId, propertyId), inArray(menuItems.code, wanted)));
+    return new Map(rows.map((r) => [r.code!, r.id]));
+  }
+
   /** Load the given menu items for one property (used by order pricing). */
   async findByIds(ids: string[], propertyId: string, db: Db = this.db): Promise<MenuItem[]> {
     if (ids.length === 0) return [];
@@ -74,4 +89,12 @@ export class MenuService {
       .from(menuItems)
       .where(and(inArray(menuItems.id, ids), eq(menuItems.propertyId, propertyId)));
   }
+}
+
+/** The per-currency price column matching the hotel's currency, if it is one of the demo pair. */
+export function pricesFor(currencyCode: string, price: string | number): { priceInr?: string; priceUsd?: string } {
+  const value = String(price);
+  if (currencyCode === 'INR') return { priceInr: value };
+  if (currencyCode === 'USD') return { priceUsd: value };
+  return {};
 }

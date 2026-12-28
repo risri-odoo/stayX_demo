@@ -118,6 +118,7 @@ Other in-house rooms: 102, 110, 201, 205, 210, 301, 302, 309, 310, 401, 405, 408
 | Charge parks as "Hotel not set up" | Run the script again (it checks the HAIP key), then Retry in Outbox/Errors as `pos-manager-1` |
 | Sign-in fails | Wrong password: check `POS_TEST_USER_PASSWORD` in `secrets\keycloak-local.env` |
 | Guest app says the QR code is not valid, or a PIN fails | Run `.\scripts\sync-guest-app.ps1` (syncs stays from HAIP, clears PIN lockouts; keeps the codes). Print `secrets\demo-qr-pins.html` again. `-NewCodes` replaces every QR code and PIN |
+| Guest app and POS menus differ, or you edited `menu\demo-menu.json` | `.\scripts\sync-menu.ps1` (matches items by code in both; INR and USD prices, a missing one converted with `fxInrPerUsd`) |
 | A phone can't open the guest app | Phone and PC on the same Wi-Fi; allow Docker Desktop through Windows Firewall (Private networks). The address is printed at the end of the script. From outside the Wi-Fi: run a tunnel (e.g. `cloudflared tunnel --url http://localhost:8088`), then `.\scripts\setup-all.ps1 -GuestPublicUrl https://<name>.trycloudflare.com` so the QR codes use it |
 | Docker keeps closing / builds fail with "killed" | Low memory. Close apps, or raise Docker's memory limit |
 

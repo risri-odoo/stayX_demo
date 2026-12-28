@@ -1,0 +1,32 @@
+{
+  "_about": "Demo menu shared by the POS/KMS and the StayX guest app. Items are matched by code. Give priceInr and/or priceUsd; a missing price is filled from fxInrPerUsd (INR rounded to 10, USD to 0.50). Portion and add-on deltas are in INR and converted the same way. Run scripts/sync-menu.ps1 after editing.",
+  "fxInrPerUsd": 83,
+  "categories": [
+    { "code": "STARTERS", "name": "Starters", "sortOrder": 1 },
+    { "code": "MAIN_COURSE", "name": "Main Course", "sortOrder": 2 },
+    { "code": "BREADS", "name": "Breads", "sortOrder": 3 },
+    { "code": "DESSERTS", "name": "Desserts", "sortOrder": 4 },
+    { "code": "DRINKS", "name": "Drinks", "sortOrder": 5 }
+  ],
+  "items": [
+    { "code": "MASALA_OMELETTE", "name": "Masala Omelette", "category": "STARTERS", "description": "Three-egg omelette, onion, chilli, toast.", "priceInr": 280, "veg": false, "origin": "stayx" },
+    { "code": "ALOO_PARATHA", "name": "Aloo Paratha", "category": "BREADS", "description": "Stuffed flatbread, curd, pickle.", "priceInr": 240, "veg": true, "origin": "stayx" },
+    { "code": "PANEER_TIKKA", "name": "Paneer Tikka", "category": "STARTERS", "description": "Tandoor-grilled cottage cheese.", "priceInr": 420, "veg": true, "origin": "stayx" },
+    { "code": "CHICKEN_BIRYANI", "name": "Chicken Biryani", "category": "MAIN_COURSE", "description": "Dum-cooked basmati, raita, salan.", "priceInr": 620, "veg": false, "origin": "stayx" },
+    { "code": "CHOCOLATE_BROWNIE", "name": "Chocolate Brownie", "category": "DESSERTS", "description": "Warm dark chocolate walnut brownie with vanilla scoop.", "priceInr": 320, "veg": true, "origin": "stayx" },
+    { "code": "BUTTER_NAAN", "name": "Garlic Butter Naan", "category": "BREADS", "description": "Fluffy tandoor flatbread brushed with garlic butter.", "priceInr": 120, "veg": true, "origin": "stayx" },
+
+    { "code": "CLUB_SANDWICH", "name": "Club Sandwich", "category": "MAIN_COURSE", "description": "Triple-decker with chicken, bacon, egg and fries.", "priceUsd": 18.5, "veg": false, "origin": "pos" },
+    { "code": "CLASSIC_CHEESEBURGER", "name": "Classic Cheeseburger", "category": "MAIN_COURSE", "description": "Beef patty, cheddar, pickles, fries.", "priceUsd": 22, "veg": false, "origin": "pos" },
+    { "code": "CAESAR_SALAD", "name": "Caesar Salad", "category": "STARTERS", "description": "Romaine, parmesan, croutons, Caesar dressing.", "priceUsd": 16, "veg": true, "origin": "pos" },
+    { "code": "MARGHERITA_PIZZA", "name": "Margherita Pizza", "category": "MAIN_COURSE", "description": "Tomato, mozzarella, basil.", "priceUsd": 19, "veg": true, "origin": "pos" },
+    { "code": "GRILLED_SALMON", "name": "Grilled Salmon", "category": "MAIN_COURSE", "description": "With seasonal vegetables and lemon butter.", "priceUsd": 29, "veg": false, "origin": "pos" },
+    { "code": "PENNE_ARRABBIATA", "name": "Penne Arrabbiata", "category": "MAIN_COURSE", "description": "Spicy tomato and garlic sauce.", "priceUsd": 17.5, "veg": true, "origin": "pos" },
+    { "code": "FRESH_ORANGE_JUICE", "name": "Fresh Orange Juice", "category": "DRINKS", "description": "Freshly squeezed.", "priceUsd": 7, "veg": true, "origin": "pos" },
+    { "code": "SPARKLING_WATER", "name": "Sparkling Water", "category": "DRINKS", "description": "750 ml bottle.", "priceUsd": 6, "veg": true, "origin": "pos" },
+    { "code": "CAPPUCCINO", "name": "Cappuccino", "category": "DRINKS", "description": "Double shot, steamed milk.", "priceUsd": 5.5, "veg": true, "origin": "pos" },
+    { "code": "HOUSE_RED", "name": "Glass of House Red", "category": "DRINKS", "description": "175 ml.", "priceUsd": 12, "veg": true, "origin": "pos" },
+    { "code": "CHOCOLATE_LAVA_CAKE", "name": "Chocolate Lava Cake", "category": "DESSERTS", "description": "Molten centre, vanilla ice cream.", "priceUsd": 11, "veg": true, "origin": "pos" },
+    { "code": "NY_CHEESECAKE", "name": "New York Cheesecake", "category": "DESSERTS", "description": "Baked cheesecake, berry compote.", "priceUsd": 10, "veg": true, "origin": "pos" }
+  ]
+}
