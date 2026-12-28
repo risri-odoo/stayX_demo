@@ -219,6 +219,8 @@ services:
         required: false
       - path: ./secrets/haip-key-demo.env
         required: false
+      - path: ./secrets/guest-channel.env
+        required: false
     environment:
       NODE_ENV: development
       PORT: 4000
@@ -227,6 +229,10 @@ services:
       POS_AUTH_ENABLED: 'true'
       POS_OIDC_ISSUER: http://localhost:8080/realms/haip
       POS_OIDC_JWKS_URI: http://keycloak:8080/realms/haip/protocol/openid-connect/certs
+      # The two screens, plus the StayX guest app's service account (guest channel only).
+      POS_OIDC_ALLOWED_AZP: stayx-pos-web,stayx-kms-web,stayx-guest-channel
+      # Order status back to the guest app (signed with GUEST_CHANNEL_WEBHOOK_SECRET).
+      GUEST_CHANNEL_WEBHOOK_URL: http://guest-api:4000/api/v1/webhooks/pos
       HAIP_BRIDGE_ENABLED: 'true'
       HAIP_API_URL: http://haip-api-auth:3000/api/v1
       # The settings file keeps localhost addresses (for an API run on the host); inside
@@ -310,7 +316,16 @@ services:
     env_file:
       - path: ./secrets/stayx-guest.env
         required: false
+      - path: ./secrets/stayx-guest-channel.env
+        required: false
+      - path: ./secrets/guest-channel.env
+        required: false
     environment:
+      # Dining orders go to the StayX POS guest channel (client stayx-guest-channel).
+      POS_ENABLED: 'true'
+      POS_PROVIDER: stayx-pos
+      POS_BASE_URL: http://pos-api:4000/api/v1
+      POS_TOKEN_URL: http://keycloak:8080/realms/haip/protocol/openid-connect/token
       # HAIP, through the stayx-guest service account (client id and secret in stayx-guest.env).
       # HAIP_ENABLED stays false: StayX's own HaipSyncService must not post folio charges
       # (the POS posts them), so nothing is charged twice.

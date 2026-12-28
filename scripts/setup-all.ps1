@@ -236,11 +236,23 @@ Write-Host "  role integration_stayx-guest: $($perms -join ', ')"
 $sp = Read-EnvFile $GuestSpEnv
 Set-EnvValues $GuestEnv @{ HAIP_CLIENT_ID = $sp['HAIP_SP_CLIENT_ID']; HAIP_CLIENT_SECRET = $sp['HAIP_SP_CLIENT_SECRET'] }
 $sp = $null
-Invoke-Native 'docker' ($Compose + @('up', '-d', '--no-deps', '--force-recreate', 'guest-api')) 'restarting guest-api'
+
+# --- 9. Guest app to POS: the guest channel ---------------------------------------------------
+Write-Step '9. Guest channel: guest app orders into the POS, status back to the guest app'
+& (Join-Path $Root 'pos\scripts\keycloak\setup-guest-channel.ps1') -Container stayx-keycloak -PropertyIds @($PropertyId)
+$GuestChannelEnv = Join-Path $Secrets 'guest-channel.env'
+$gc = Read-EnvFile $GuestChannelEnv
+if (-not $gc['GUEST_CHANNEL_WEBHOOK_SECRET']) {
+  Set-EnvValues $GuestChannelEnv @{ GUEST_CHANNEL_WEBHOOK_SECRET = (New-RandomPassword) }
+  Write-Host "  status webhook secret generated in $GuestChannelEnv (not shown)"
+}
+$gc = $null
+Invoke-Native 'docker' ($Compose + @('up', '-d', '--no-deps', '--force-recreate', 'pos-api', 'guest-api')) 'restarting pos-api and guest-api'
+Wait-Http 'http://localhost:4000/api/v1/health/ready' 120 'POS API (4000)'
 Wait-Http 'http://localhost:8088/api/v1/health' 120 'StayX guest app (8088)'
 
-# --- 9. Guest app: hotel, rooms and stays from HAIP; QR/PIN sheet -----------------------------
-Write-Step '9. Guest app: sync with HAIP and write the QR/PIN sheet'
+# --- 10. Guest app: hotel, rooms and stays from HAIP; QR/PIN sheet -----------------------------
+Write-Step '10. Guest app: sync with HAIP and write the QR/PIN sheet'
 & (Join-Path $PSScriptRoot 'sync-guest-app.ps1')
 
 # --- Done ------------------------------------------------------------------------------------

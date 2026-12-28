@@ -671,6 +671,34 @@ The screens use `VITE_OIDC_AUTHORITY` and `VITE_OIDC_CLIENT_ID`. The issuer must
 - **Privacy:** the contact list holds staff phone numbers and email addresses. They are only used for these alerts, stored and deletable per hotel, and never sent to HAIP unless option A is chosen.
 - **Effort:** about 1.5–2 days for email (job, tables, script, tests); WhatsApp another 0.5–1 day once HAIP's route is agreed.
 
+## 10. Guest channel: orders from the StayX guest app (built 2026-12-28)
+
+The StayX guest app (`guest-app/` in this repo) sends in-room dining orders to the POS. The guest signs in with the room's QR code and PIN. StayX knows the HAIP stay because it synced it from HAIP (`syncFromHaip.ts`, through its own HAIP service account `stayx-guest`).
+
+**In: `POST /guest-channel/orders`**
+- **Caller:** machine to machine. Keycloak client `stayx-guest-channel` (client credentials) with client role `pos_guest_channel` on `stayx-pos-api`. Its token carries a fixed `property_ids` claim, so it can only order for its own hotel.
+- **Role:** `pos_guest_channel` is a *machine* role. It is not in `POS_ROLES`, so it never opens the kitchen socket, and the two guest-channel routes are its only routes.
+- **Idempotent:** keyed on StayX's ticket `transactionId`, stored in `orders.external_ref` with `source = 'guest_channel'`, under a unique index. Sending the same order again returns it with 200 and creates no second order.
+- **Prices:** StayX's server-computed unit prices, including portion and add-on changes, are trusted for this channel. Portion, spice, add-ons and the guest's note go on the kitchen line note. The POS checks that the currency is the hotel's and that the subtotal equals the sum of the lines.
+- **Stay:** re-checked with HAIP exactly like a staff order, with the reservation and guest name StayX signed in. A stay that has moved or checked out gives 409.
+- **Result:** the order is created as **Placed** with `placed_by = 'StayX guest app'` and the payment method (`charge_to_room` or `pay_at_delivery`). It shows on the kitchen display and in POS Recent orders.
+- **Cancelling:** `POST /guest-channel/orders/:transactionId/cancel` works only while the order is Placed. After that the answer is 409, and the guest app tells the guest to contact Reception.
+
+**Out: the order status webhook**
+- **What triggers it:** every status change of a guest-channel order posts `{eventId, transactionId, posOrderId, orderNumber, status}` to `GUEST_CHANNEL_WEBHOOK_URL` (StayX's `/api/v1/webhooks/pos`).
+- **Signature:** `X-POS-Signature: sha256=<HMAC of the body>`, with the shared `GUEST_CHANNEL_WEBHOOK_SECRET`.
+- **Retries:** best effort, retried after 2 s, 10 s and 30 s on 5xx or network errors. It never blocks the kitchen.
+- **On the StayX side:**
+  - duplicates are dropped by `eventId`, and steps backwards are ignored;
+  - accepted → STAFF_ASSIGNED; preparing and ready → IN_PROGRESS, with the milestone stored; delivered → COMPLETED; cancelled → cancelled;
+  - the guest's socket is updated.
+
+**Folio:** only the POS posts charges, on Delivered, through folio-inbound (§4). StayX's own `HaipSyncService` posting stays off (`HAIP_ENABLED=false`), so nothing is charged twice.
+
+**Not built yet:**
+- the status webhook has no persistent queue (it is lost if StayX is down for more than ~45 s);
+- StayX does not hear when the folio charge is posted.
+
 ## Appendix: POS code this design changes
 
 | Area | Today | Evidence |

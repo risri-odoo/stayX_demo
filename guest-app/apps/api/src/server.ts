@@ -15,6 +15,7 @@ import {
 import { slaWorker } from './jobs/slaWorker.js';
 import { excelSyncWorker } from './integrations/excel/ExcelSyncWorker.js';
 import { prisma } from './database/prisma.js';
+import { posOrderSync } from './integrations/pos/PosOrderSync.js';
 
 function parseCookieHeader(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
@@ -78,6 +79,7 @@ async function start() {
   await initRedisCoordination();
   slaWorker.start();
   excelSyncWorker.start();
+  posOrderSync.start();
 
   server.listen(env.port, () => {
     logger.info(`StayX API listening on port ${env.port}`, {
@@ -91,6 +93,7 @@ async function start() {
       excelWebhookConfigured: Boolean(env.excel.webhookUrl),
       excelSecretConfigured: Boolean(env.excel.syncSecret),
       haipEnabled: env.haip.enabled,
+      posProvider: posOrderSync.enabled ? env.pos.provider : 'none',
     });
   });
 
@@ -98,6 +101,7 @@ async function start() {
     logger.info('Shutting down StayX API...');
     slaWorker.stop();
     excelSyncWorker.stop();
+    posOrderSync.stop();
     closeRedisCoordination();
     io.close();
     server.close();

@@ -18,6 +18,7 @@ import {
 } from '../events/eventBus.js';
 import { excelSyncService } from '../integrations/excel/ExcelSyncService.js';
 import { haipSyncService } from '../integrations/haip/HaipSyncService.js';
+import { posOrderSync } from '../integrations/pos/PosOrderSync.js';
 
 export type CreateTicketInput = z.infer<typeof createTicketSchema>;
 
@@ -25,7 +26,7 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-function serializeTicket(ticket: {
+export function serializeTicket(ticket: {
   id: string;
   transactionId: string;
   requestReference: string;
@@ -581,6 +582,9 @@ export class TicketService {
       serialized,
     );
 
+    // Dining orders go to the POS kitchen (not awaited: the guest gets their confirmation now).
+    if (input.type === 'DINING_ORDER') posOrderSync.submitSoon(createdTicketId);
+
     return { ticket: serialized, duplicate: false };
   }
 
@@ -633,6 +637,24 @@ export class TicketService {
   }
 
   async cancelGuestTicket(guest: AuthenticatedGuestContext, ticketId: string) {
+    // A dining order already in the POS is cancelled there first; once the kitchen has
+    // accepted it, the guest can't cancel from the app.
+    const inPos = await prisma.ticket.findFirst({
+      where: { id: ticketId, guestSessionId: guest.sessionId, hotelId: guest.hotelId, cancelledAtUtc: null },
+      select: { propertyId: true, transactionId: true, posOrderId: true, recordType: true },
+    });
+    if (inPos) {
+      const pos = await posOrderSync.cancelInPos(inPos);
+      if (pos.status === 'TOO_LATE') {
+        throw Errors.unprocessable(
+          'CANNOT_CANCEL_ACKNOWLEDGED',
+          'The kitchen has already accepted this order and it can no longer be cancelled. Please contact Reception.',
+        );
+      }
+      if (pos.status === 'FAILED') {
+        throw Errors.conflict('POS_UNAVAILABLE', 'We could not reach the kitchen to cancel this order. Please try again or contact Reception.');
+      }
+    }
     const now = new Date();
     const updated = await prisma.$transaction(async (tx) => {
       const ticket = await tx.ticket.findFirst({

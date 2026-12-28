@@ -111,5 +111,14 @@ export const env = {
     provider: process.env.POS_PROVIDER || 'none',
     baseUrl: process.env.POS_BASE_URL || '',
     apiKey: process.env.POS_API_KEY || '',
+    // provider 'stayx-pos': the StayX POS guest channel (OAuth2 client credentials).
+    tokenUrl: process.env.POS_TOKEN_URL || '',
+    clientId: process.env.POS_CLIENT_ID || '',
+    clientSecret: process.env.POS_CLIENT_SECRET || '',
+    // Demo-flagged tickets are skipped unless this is on (the HAIP-synced hotel isn't demo-flagged).
+    sendDemoOrders: bool(process.env.POS_SEND_DEMO_ORDERS, false),
+    // Shared with the POS: signs the order status webhooks it sends to /api/v1/webhooks/pos.
+    webhookSecret: process.env.GUEST_CHANNEL_WEBHOOK_SECRET || '',
+    timeoutMs: num(process.env.POS_TIMEOUT_MS, 10000),
   },
 } as const;

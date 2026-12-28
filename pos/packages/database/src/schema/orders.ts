@@ -34,12 +34,20 @@ export const orders = pgTable(
     // First name + last initial the staff member confirmed with the guest, e.g. "Ada L.". Nothing more.
     verifiedGuestName: varchar('verified_guest_name', { length: 120 }),
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    // Where the order came from: 'staff' (POS screen) or 'guest_channel' (the StayX guest app).
+    source: varchar('source', { length: 20 }).notNull().default('staff'),
+    // Guest channel: StayX's ticket transactionId (idempotency key) and its reference, e.g. ORD-12345.
+    externalRef: varchar('external_ref', { length: 100 }),
+    externalRequestRef: varchar('external_request_ref', { length: 40 }),
+    // 'charge_to_room' or 'pay_at_delivery'. Staff orders are charged to the room.
+    paymentMethod: varchar('payment_method', { length: 30 }).notNull().default('charge_to_room'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     orderNumberUnique: uniqueIndex('orders_property_order_number_unique').on(t.propertyId, t.orderNumber),
     statusIdx: index('orders_property_status_idx').on(t.propertyId, t.status),
+    externalRefUnique: uniqueIndex('orders_property_source_external_ref_unique').on(t.propertyId, t.source, t.externalRef),
   }),
 );
 

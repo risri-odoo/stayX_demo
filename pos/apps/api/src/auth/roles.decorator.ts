@@ -3,7 +3,13 @@ import type { AuthPrincipal } from './token-verifier.js';
 
 /** POS client roles (INTEGRATION_DESIGN.md §8.1). HAIP realm roles never count. */
 export const POS_ROLES = ['pos_staff', 'pos_kitchen', 'pos_manager'] as const;
-export type PosRole = (typeof POS_ROLES)[number];
+/**
+ * Machine-to-machine roles (service accounts, not people). Kept out of POS_ROLES so they
+ * never open the kitchen socket; a route must name them explicitly.
+ * - pos_guest_channel: the StayX guest app placing guest orders (/guest-channel).
+ */
+export const MACHINE_ROLES = ['pos_guest_channel'] as const;
+export type PosRole = (typeof POS_ROLES)[number] | (typeof MACHINE_ROLES)[number];
 
 export const ROLES_KEY = 'stayx:roles';
 

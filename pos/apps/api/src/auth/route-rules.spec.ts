@@ -24,6 +24,9 @@ const EXPECTED: Record<string, string> = {
   'GET /orders': 'pos_staff, pos_kitchen, pos_manager',
   'GET /orders/:id': 'pos_staff, pos_kitchen, pos_manager',
   'PATCH /orders/:id/status': 'pos_kitchen, pos_manager',
+  // The StayX guest app's service account only (INTEGRATION_DESIGN.md §10).
+  'POST /guest-channel/orders': 'pos_guest_channel',
+  'POST /guest-channel/orders/:transactionId/cancel': 'pos_guest_channel',
   'GET /outbox': 'pos_manager',
   'GET /outbox/summary': 'pos_manager',
   'POST /outbox/:id/retry': 'pos_manager',
