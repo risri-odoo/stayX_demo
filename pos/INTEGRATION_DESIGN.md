@@ -715,6 +715,11 @@ The StayX guest app (`guest-app/` in this repo) sends in-room dining orders to t
 - **Retries:** a 30 s sweep re-sends requests HAIP didn't take; before posting it looks for an open request with the same StayX reference (HAIP has no idempotency key).
 - **Switch:** `HAIP_SERVICE_REQUESTS_ENABLED` (on in the demo stack). HAIP_REQUESTS.md N19 lists what HAIP could add.
 
+**INR/USD switch (Step 7, option b):**
+- **Command:** `scripts/switch-currency.ps1 -Currency INR|USD` (`-Check` lists what is open). It refuses while the hotel has an open dining order (POS or guest app) or an outbox charge that is not posted or resolved.
+- **What changes:** the StayX hotel currency, symbol and menu prices (items, portions, add-ons), and the POS hotel currency and active menu prices, from the INR/USD prices of the shared menu. It restarts the POS API (hotel settings are cached for 30 s).
+- **HAIP stays USD:** its property and folios are not touched. In INR mode the POS hotel gets `folio_currency_code = USD` and `folio_fx_rate = 83` (migration 0007; the menu file's `fxInrPerUsd`), and each folio charge posts the USD amount (half-up to cents) with the INR total in the description, e.g. "... incl. GST 5% + SC 10% (INR 920.00 at 83 INR/USD)" for 11.08 USD. In USD mode both are null and nothing is converted.
+
 **Not built yet:**
 - the status webhook has no persistent queue (it is lost if StayX is down for more than ~45 s);
 - StayX does not hear when the folio charge is posted.

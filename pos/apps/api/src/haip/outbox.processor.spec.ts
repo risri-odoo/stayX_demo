@@ -23,6 +23,8 @@ const HOTEL: PropertyRecord = {
   gstRatePercent: '0',
   serviceChargePercent: '0',
   postPaymentMethods: 'charge_to_room',
+  folioCurrencyCode: null,
+  folioFxRate: null,
   timezone: 'America/New_York',
   haipApiKeyEnv: 'HAIP_KEY_TEST',
   active: true,

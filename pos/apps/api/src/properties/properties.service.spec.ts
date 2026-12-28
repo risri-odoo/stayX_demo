@@ -10,6 +10,8 @@ const hotel = (overrides: Partial<PropertyRecord> = {}): PropertyRecord => ({
   gstRatePercent: '0',
   serviceChargePercent: '0',
   postPaymentMethods: 'charge_to_room',
+  folioCurrencyCode: null,
+  folioFxRate: null,
   timezone: 'America/New_York',
   haipApiKeyEnv: 'HAIP_KEY_DEMO',
   active: true,

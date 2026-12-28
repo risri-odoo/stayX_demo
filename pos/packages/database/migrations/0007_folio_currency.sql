@@ -1,0 +1,3 @@
+ALTER TABLE "properties" ADD COLUMN "folio_currency_code" char(3);--> statement-breakpoint
+ALTER TABLE "properties" ADD COLUMN "folio_fx_rate" numeric(12, 4);--> statement-breakpoint
+ALTER TABLE "properties" ADD CONSTRAINT "properties_folio_currency" CHECK (("properties"."folio_currency_code" IS NULL AND "properties"."folio_fx_rate" IS NULL) OR ("properties"."folio_currency_code" ~ '^[A-Z]{3}$' AND "properties"."folio_fx_rate" > 0));

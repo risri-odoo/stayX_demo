@@ -61,19 +61,46 @@ export function chargesLabel(order: Pick<ChargeableOrder, 'gstRatePercent' | 'se
  * the description names. HAIP must have no tax rule of its own for food_beverage, or it would
  * tax twice (the demo property has none). Orders from before Step 5 post their subtotal.
  */
-export function buildInboundCharge(order: ChargeableOrder, vendorTxnId: string, timeZone: string): InboundCharge {
+export function buildInboundCharge(
+  order: ChargeableOrder,
+  vendorTxnId: string,
+  timeZone: string,
+  folio?: FolioCurrency | null,
+): InboundCharge {
   const charges = chargesLabel(order);
-  const description = `Room service ${order.orderNumber} (${order.items.length} item lines)${charges ? ` incl. ${charges}` : ''}`;
+  const total = new Decimal(order.grandTotal ?? order.subtotal);
+  const converted = folioAmount(total, order.currencyCode, folio);
+  const original = converted ? ` (${order.currencyCode} ${total.toFixed(2)} at ${converted.rate} ${order.currencyCode}/${converted.currencyCode})` : '';
+  const description = `Room service ${order.orderNumber} (${order.items.length} item lines)${charges ? ` incl. ${charges}` : ''}${original}`;
   return {
     roomNumber: order.roomNumber,
     type: 'food_beverage',
-    amount: new Decimal(order.grandTotal ?? order.subtotal).toFixed(2),
-    currencyCode: order.currencyCode,
+    amount: converted ? converted.amount : total.toFixed(2),
+    currencyCode: converted ? converted.currencyCode : order.currencyCode,
     vendorTxnId,
     description: description.slice(0, MAX_DESCRIPTION),
     // deliveredAt is always set for delivered orders; updatedAt is a defensive fallback.
     serviceDate: calendarDateIn(order.deliveredAt ?? order.updatedAt, timeZone),
   };
+}
+
+/** The hotel's folio currency when HAIP's folio uses another one (demo INR/USD switch). */
+export interface FolioCurrency {
+  folioCurrencyCode: string | null;
+  /** Units of the order currency per 1 unit of the folio currency, e.g. '83'. */
+  folioFxRate: string | null;
+}
+
+/**
+ * The total in the folio currency, or null when no conversion applies (no folio currency set,
+ * or the order is already in it). Rounded half-up to cents.
+ */
+export function folioAmount(total: Decimal, orderCurrency: string, folio?: FolioCurrency | null) {
+  const code = folio?.folioCurrencyCode?.trim();
+  if (!code || !folio?.folioFxRate || code === orderCurrency) return null;
+  const rate = new Decimal(folio.folioFxRate);
+  if (!rate.gt(0)) return null;
+  return { currencyCode: code, amount: total.div(rate).toDecimalPlaces(2, Decimal.ROUND_HALF_UP).toFixed(2), rate: rate.toString() };
 }
 
 export type ChargeOutcome = 'posted' | 'terminal' | 'retry';

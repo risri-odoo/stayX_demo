@@ -30,11 +30,20 @@ export const properties = pgTable('properties', {
   serviceChargePercent: numeric('service_charge_percent', { precision: 5, scale: 2 }).notNull().default('0'),
   /** Comma list of the payment methods posted to the guest folio, e.g. charge_to_room. */
   postPaymentMethods: varchar('post_payment_methods', { length: 100 }).notNull().default('charge_to_room'),
+  /**
+   * Demo INR/USD switch: the currency HAIP's folio uses when it differs from currencyCode
+   * (HAIP's property stays USD). Folio charges are converted at folioFxRate = units of
+   * currencyCode per 1 unit of folioCurrencyCode (e.g. 83 INR per USD), and the description
+   * keeps the original total. Both null: the folio uses currencyCode.
+   */
+  folioCurrencyCode: char('folio_currency_code', { length: 3 }),
+  folioFxRate: numeric('folio_fx_rate', { precision: 12, scale: 4 }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   // The same rules as scripts/property.mjs, so a hand-written INSERT can't break them.
   check('properties_currency_code_format', sql`${t.currencyCode} ~ '^[A-Z]{3}$'`),
   check('properties_rates_range', sql`${t.gstRatePercent} >= 0 AND ${t.gstRatePercent} <= 100 AND ${t.serviceChargePercent} >= 0 AND ${t.serviceChargePercent} <= 100`),
+  check('properties_folio_currency', sql`(${t.folioCurrencyCode} IS NULL AND ${t.folioFxRate} IS NULL) OR (${t.folioCurrencyCode} ~ '^[A-Z]{3}$' AND ${t.folioFxRate} > 0)`),
   check('properties_haip_api_key_env_format', sql`${t.haipApiKeyEnv} IS NULL OR ${t.haipApiKeyEnv} ~ '^HAIP_KEY_[A-Z0-9_]+$'`),
 ]);

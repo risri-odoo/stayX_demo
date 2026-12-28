@@ -129,7 +129,7 @@ export class OutboxProcessor {
     }
 
     // Post by the room the stay is in now (follows room moves), or the order's room on today's path.
-    const charge = buildInboundCharge({ ...order, roomNumber: decision.roomNumber, items }, row.vendorTxnId, property.timezone);
+    const charge = buildInboundCharge({ ...order, roomNumber: decision.roomNumber, items }, row.vendorTxnId, property.timezone, property);
     const result = await this.client.postCharge(charge, key.apiKey);
     const attempts = row.attempts + 1;
 

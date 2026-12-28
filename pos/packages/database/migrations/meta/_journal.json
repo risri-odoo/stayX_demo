@@ -50,6 +50,13 @@
       "when": 1798467819495,
       "tag": "0006_menu_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798469774920,
+      "tag": "0007_folio_currency",
+      "breakpoints": true
     }
   ]
 }
