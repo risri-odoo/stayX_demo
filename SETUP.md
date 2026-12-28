@@ -43,6 +43,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 On the first run the script asks you to **choose a password for the four POS test users**. You'll type it when you sign in. It saves it, with a generated Keycloak admin password, in `secrets\keycloak-local.env`, and never shows either one.
 
+For an unattended run (no prompt), set `$env:POS_TEST_USER_PASSWORD` first, or pass `-TestUserPassword`. The environment variable keeps the password out of your command history.
+
 Then it:
 1. builds and starts the stack;
 2. creates the POS logins in Keycloak;

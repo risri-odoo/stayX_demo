@@ -6,7 +6,8 @@
 
 .DESCRIPTION
   1. Secrets (secrets\keycloak-local.env): a random Keycloak admin password, and the password
-     for the four POS test users (asked once, or taken from $env:POS_TEST_USER_PASSWORD).
+     for the four POS test users. Asked once at a prompt, unless given with -TestUserPassword
+     or $env:POS_TEST_USER_PASSWORD (for unattended runs). Once saved, the file wins.
   2. Builds and starts the stack (docker-compose.yml) and waits for it.
   3. POS logins in Keycloak: pos\scripts\keycloak\setup-pos-login.ps1 -AllowPropertyIdsAttribute
   4. Stay-lookup service account: pos\scripts\keycloak\setup-stay-lookup-sp.ps1
@@ -16,11 +17,18 @@
   The demo hotel itself is registered by the stack's pos-init job.
   Passwords and keys are never printed.
 
+.PARAMETER TestUserPassword
+  Password for the four POS test users, for unattended runs (otherwise you are asked). Only
+  used when secrets\keycloak-local.env doesn't have one yet.
+
 .EXAMPLE
   .\scripts\setup-all.ps1
+.EXAMPLE
+  $env:POS_TEST_USER_PASSWORD = '...'; .\scripts\setup-all.ps1    # unattended
 #>
 [CmdletBinding()]
 param(
+  [string]$TestUserPassword,
   [string]$PropertyId = 'a0000001-0000-4000-a000-000000000001'
 )
 
@@ -94,7 +102,7 @@ Write-Step '1. Secrets'
 $kc = Read-EnvFile $KcEnv
 if (-not $kc['KC_ADMIN_PASSWORD'] -or -not $kc['POS_TEST_USER_PASSWORD']) {
   $admin = if ($kc['KC_ADMIN_PASSWORD']) { $kc['KC_ADMIN_PASSWORD'] } else { New-RandomPassword }
-  $users = if ($kc['POS_TEST_USER_PASSWORD']) { $kc['POS_TEST_USER_PASSWORD'] } else { $env:POS_TEST_USER_PASSWORD }
+  $users = if ($kc['POS_TEST_USER_PASSWORD']) { $kc['POS_TEST_USER_PASSWORD'] } elseif ($TestUserPassword) { $TestUserPassword } else { $env:POS_TEST_USER_PASSWORD }
   if (-not $users) {
     $secure = Read-Host 'Choose a password for the 4 POS test users (you will type it to sign in)' -AsSecureString
     $users = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
