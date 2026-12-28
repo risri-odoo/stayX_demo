@@ -29,7 +29,10 @@
 [CmdletBinding()]
 param(
   [string]$TestUserPassword,
-  [string]$PropertyId = 'a0000001-0000-4000-a000-000000000001'
+  [string]$PropertyId = 'a0000001-0000-4000-a000-000000000001',
+  # Address phones use to reach the guest app. Default: this PC's Wi-Fi/LAN address on port 8088.
+  # Give a tunnel address here (e.g. https://name.trycloudflare.com) to reach it from anywhere.
+  [string]$GuestPublicUrl
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,6 +40,7 @@ $Root = Split-Path $PSScriptRoot -Parent
 $Secrets = Join-Path $Root 'secrets'
 $KcEnv = Join-Path $Secrets 'keycloak-local.env'
 $KeyEnv = Join-Path $Secrets 'haip-key-demo.env'
+$GuestEnv = Join-Path $Secrets 'stayx-guest.env'
 $Compose = @('compose', '--project-directory', $Root, '-f', (Join-Path $Root 'docker-compose.yml'), '--env-file', $KcEnv)
 
 function Write-Step([string]$Text) { Write-Host ''; Write-Host "== $Text" -ForegroundColor Cyan }
@@ -95,6 +99,23 @@ function Protect-File([string]$Path) {
   icacls $Path /inheritance:r /grant:r "$($env:USERNAME):(M)" | Out-Null
 }
 
+# Sets keys in an env file, keeping every other line (and its values) as it is.
+function Set-EnvValues([string]$Path, [hashtable]$NewValues) {
+  # (PowerShell names ignore case: the merged table must not be called $newValues.)
+  $merged = Read-EnvFile $Path
+  foreach ($k in $NewValues.Keys) { $merged[$k] = $NewValues[$k] }
+  Write-SecretFile $Path @($merged.Keys | Sort-Object | ForEach-Object { "$_=$($merged[$_])" })
+}
+
+# This PC's IPv4 address on the network with the default route (Wi-Fi or Ethernet).
+function Get-LanAddress {
+  $cfg = Get-NetIPConfiguration -ErrorAction SilentlyContinue |
+    Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and $_.InterfaceAlias -notmatch 'vEthernet|WSL|VirtualBox|VMware' } |
+    Select-Object -First 1
+  if ($cfg) { return ($cfg.IPv4Address | Select-Object -First 1).IPAddress }
+  return $null
+}
+
 function Write-SecretFile([string]$Path, [string[]]$Lines) {
   [IO.File]::WriteAllText($Path, (($Lines -join "`r`n") + "`r`n"), (New-Object System.Text.ASCIIEncoding))
   Protect-File $Path
@@ -123,12 +144,30 @@ if (-not $kc['KC_ADMIN_PASSWORD'] -or -not $kc['POS_TEST_USER_PASSWORD']) {
   Write-Host "  using $KcEnv"
 }
 
+# Guest app (StayX): its own secrets, and the address printed in the room QR codes.
+$guest = Read-EnvFile $GuestEnv
+if (-not $GuestPublicUrl) {
+  $lan = Get-LanAddress
+  $GuestPublicUrl = if ($lan) { "http://$($lan):8088" } else { 'http://localhost:8088' }
+}
+$GuestPublicUrl = $GuestPublicUrl.TrimEnd('/')
+$origins = @('http://localhost:8088', $GuestPublicUrl) | Select-Object -Unique
+Set-EnvValues $GuestEnv @{
+  SESSION_SECRET       = $(if ($guest['SESSION_SECRET']) { $guest['SESSION_SECRET'] } else { New-RandomPassword })
+  QR_TOKEN_PEPPER      = $(if ($guest['QR_TOKEN_PEPPER']) { $guest['QR_TOKEN_PEPPER'] } else { New-RandomPassword })
+  PUBLIC_GUEST_APP_URL = $GuestPublicUrl
+  GUEST_APP_ORIGIN     = ($origins -join ',')
+  API_PUBLIC_URL       = $GuestPublicUrl
+}
+Write-Host "  guest app address: $GuestPublicUrl (secrets kept in $GuestEnv)"
+
 # --- 2. The stack --------------------------------------------------------------------------
 Write-Step '2. Building and starting the stack (the first run takes several minutes)'
 Invoke-Native 'docker' ($Compose + @('up', '-d', '--build')) 'docker compose up'
 Wait-Http 'http://localhost:8080/realms/haip' 300 'Keycloak'
 Wait-Http 'http://localhost:3000/api/v1/health' 180 'HAIP API (3000, login off)'
 Wait-Http 'http://localhost:3001/api/v1/health' 180 'HAIP API (3001, login on)'
+Wait-Http 'http://localhost:8088/api/v1/health' 180 'StayX guest app (8088)'
 
 # --- 3 and 4. Keycloak: POS logins and the stay-lookup service account ---------------------
 Write-Step '3. POS logins in Keycloak'
@@ -185,6 +224,7 @@ Write-Host @"
   POS screen:       http://localhost:5180   sign in as pos-staff-1 (or pos-manager-1)
   Kitchen display:  http://localhost:5181   sign in as kitchen-t1 (kitchen-t2 = another hotel)
   HAIP dashboard:   http://localhost:3000   (folios: /folios/<id>)
+  Guest app:        $GuestPublicUrl   (phones on the same Wi-Fi; QR/PIN sheet in secrets\)
   Test-user password: POS_TEST_USER_PASSWORD in $KcEnv
   Try room 101 (David P.). Stop everything with .\scripts\stop-all.ps1
 "@

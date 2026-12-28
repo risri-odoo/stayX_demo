@@ -11,7 +11,7 @@ HAIP (the hotel system) plus the StayX room-service POS and kitchen display (KMS
 stayX_demo/
 ├── haip/        HAIP, from TelivityAI/haip at 467b6d7 (git subtree, squashed). Not edited here.
 ├── pos/         StayX POS + KMS (imported from risri-odoo/POS-KMS with its full history; developed here now)
-├── guest-app/   StayX guest app (coming soon)
+├── guest-app/   StayX guest app (Hitarth00011/StayX, subtree with history; changed here from now on)
 ├── docker/      Docker files for the POS API and screens
 ├── scripts/     setup-all.ps1 and stop-all.ps1
 ├── docker-compose.yml   the whole demo stack
@@ -49,6 +49,10 @@ git subtree pull --prefix=pos https://github.com/risri-odoo/POS-KMS.git main -m 
 ```
 
 After the archive, don't pull from or push to POS-KMS.
+
+## Guest app (StayX)
+
+`guest-app/` is Hitarth's StayX (`Hitarth00011/StayX`), added as a subtree with its history. Hitarth agreed that it lives and changes here from now on. Its compose file in `guest-app/` is not used: the root `docker-compose.yml` runs it on port 8088 (guest web) with its own Postgres and Redis.
 
 ## Licences
 

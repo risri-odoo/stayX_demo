@@ -61,6 +61,7 @@ It ends with **"Ready"** and the URLs. It's safe to run again: it updates what e
 | POS | http://localhost:5180 | `pos-staff-1` (staff) or `pos-manager-1` (manager: adds Menu and Outbox/Errors) |
 | Kitchen display | http://localhost:5181 | `kitchen-t1` (demo hotel) or `kitchen-t2` (another hotel: empty board) |
 | HAIP dashboard | http://localhost:3000 | no sign-in |
+| Guest app (StayX) | http://localhost:8088, or `http://<this PC's Wi-Fi address>:8088` from a phone | scan a room QR, then the room PIN |
 
 The password is the one you chose in step 3 (`POS_TEST_USER_PASSWORD` in `secrets\keycloak-local.env`). Use a private window for a second user.
 
@@ -97,6 +98,9 @@ Other in-house rooms: 102, 110, 201, 205, 210, 301, 302, 309, 310, 401, 405, 408
 | `stayx-keycloak` | 127.0.0.1:8080 | Sign-in (realm `haip`) |
 | `stayx-pos-api` | 4000 | StayX POS API |
 | `stayx-pos-screen`, `stayx-kms-screen` | 5180, 5181 | The screens (production build, nginx, strict Content-Security-Policy) |
+| `stayx-guest-web` | 8088 (all networks, for phones) | StayX guest app (nginx; proxies `/api` and `/socket.io` to the StayX API) |
+| `stayx-guest-api` | 127.0.0.1:4100 | StayX API (applies its Prisma schema at start) |
+| `stayx-guest-postgres`, `stayx-guest-redis` | not published | StayX's database and Redis |
 | `stayx-haip-postgres`, `stayx-haip-redis`, `stayx-pos-postgres`, `stayx-pos-redis` | not published | Databases |
 
 `stayx-haip-init`, `stayx-haip-connect-tables` and `stayx-pos-init` are one-off setup jobs; they show as "Exited (0)". `stayx-haip-connect-tables` adds HAIP's folio-key table, which HAIP's own setup leaves out on a fresh database (Q10 in `pos\HAIP_REQUESTS.md`).
@@ -113,6 +117,7 @@ Other in-house rooms: 102, 110, 201, 205, 210, 301, 302, 309, 310, 401, 405, 408
 | Find guest shows "Unverified" | `docker compose logs pos-api`. Run the script again (it rewrites the service account settings) |
 | Charge parks as "Hotel not set up" | Run the script again (it checks the HAIP key), then Retry in Outbox/Errors as `pos-manager-1` |
 | Sign-in fails | Wrong password: check `POS_TEST_USER_PASSWORD` in `secrets\keycloak-local.env` |
+| A phone can't open the guest app | Phone and PC on the same Wi-Fi; allow Docker Desktop through Windows Firewall (Private networks). The address is printed at the end of the script. From outside the Wi-Fi: run a tunnel (e.g. `cloudflared tunnel --url http://localhost:8088`), then `.\scripts\setup-all.ps1 -GuestPublicUrl https://<name>.trycloudflare.com` so the QR codes use it |
 | Docker keeps closing / builds fail with "killed" | Low memory. Close apps, or raise Docker's memory limit |
 
 ## Developing instead of running the demo

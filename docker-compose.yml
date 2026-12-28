@@ -273,7 +273,79 @@ services:
     depends_on:
       - pos-api
 
+  # ---- StayX guest app (guest-app/) ----
+  guest-postgres:
+    image: postgres:16-alpine
+    container_name: stayx-guest-postgres
+    environment:
+      POSTGRES_USER: stayx
+      POSTGRES_PASSWORD: stayx_dev_password
+      POSTGRES_DB: stayx
+    volumes:
+      - guest-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U stayx -d stayx']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  guest-redis:
+    image: redis:7-alpine
+    container_name: stayx-guest-redis
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  guest-api:
+    build:
+      context: ./guest-app
+      dockerfile: apps/api/Dockerfile
+    image: stayx-demo/guest-api
+    container_name: stayx-guest-api
+    # Applies the Prisma schema (StayX has no migrations folder), then starts the API.
+    command: ['sh', '-c', 'cd apps/api && npx prisma db push --skip-generate && cd /app && node apps/api/dist/server.js']
+    # Written by scripts/setup-all.ps1: session secret, QR pepper and the guest app's public URL.
+    env_file:
+      - path: ./secrets/stayx-guest.env
+        required: false
+    environment:
+      # development: StayX marks cookies Secure in production, which a phone on plain http
+      # (LAN) can't send back. The dev simulator and demo seed stay off.
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://stayx:stayx_dev_password@guest-postgres:5432/stayx?schema=public
+      REDIS_URL: redis://guest-redis:6379
+      COOKIE_SECURE: 'false'
+      ENABLE_DEV_TICKET_SIMULATOR: 'false'
+      ENABLE_DEMO_SEED: 'false'
+    networks:
+      default:
+        # guest-app/nginx/nginx.conf proxies to http://api:4000
+        aliases: [api]
+    ports:
+      - '127.0.0.1:4100:4000'
+    depends_on:
+      guest-postgres:
+        condition: service_healthy
+      guest-redis:
+        condition: service_healthy
+
+  guest-web:
+    build:
+      context: ./guest-app
+      dockerfile: apps/guest-web/Dockerfile
+    image: stayx-demo/guest-web
+    container_name: stayx-guest-web
+    # Published on all interfaces so a phone on the same Wi-Fi can open it.
+    ports:
+      - '8088:80'
+    depends_on:
+      - guest-api
+
 volumes:
   haip-pgdata:
   haip-redisdata:
   pos-pgdata:
+  guest-pgdata:
