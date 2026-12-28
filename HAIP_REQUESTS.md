@@ -1,6 +1,6 @@
 # Requests for the HAIP team
 
-From the StayX POS / kitchen display team. Checked against HAIP `439956d`, 2026-11-27.
+From the StayX POS / kitchen display team. Checked against HAIP `467b6d7`, 2026-12-28: none of the items below is fixed there (first checked at `439956d`, 2026-11-27).
 Details, evidence and proposed API shapes are in `INTEGRATION_DESIGN.md` (§5.2 for R1–R8, §7 for Q/N, §9 for alerts) and `AUDIT.md`.
 
 **Today, without any of these:** staff confirm the guest against HAIP before ordering (read-only service principal), each charge is re-checked before it is posted by room, and anything unsafe is parked for a manager. That is safe for a pilot, but not production-ready.
@@ -14,12 +14,12 @@ Details, evidence and proposed API shapes are in `INTEGRATION_DESIGN.md` (§5.2 
 
 **Q3: a duplicate `vendorTxnId` gives a 500**
 - **Problem:** re-sending the same charge returns 500. Your docs say it returns the existing charge.
-- **We need:** a duplicate `vendorTxnId` to return the existing charge (200/201 with its id), as documented.
+- **We need:** a duplicate `vendorTxnId` to return the existing charge (200/201 with its id), as documented. (`a3d060b` already answers 409 instead of 500 for a duplicate booking; folio-inbound needs the same care.)
 - **Unblocks:** safe automatic retries. Today a lost reply turns into a "failed" charge that a manager must check by hand.
 
 **R8 / N9: read routes don't check permissions**
 - **Problem:** our service principal, linked with only `reservations.read` and `folios.read`, can still read `GET /guests/:id`, including phone numbers (confirmed live).
-- **We need:** `@RequirePermissions` on the guest and reservation GET routes.
+- **We need:** `@RequirePermissions` on the guest and reservation GET routes. Still open at `467b6d7`: only the new `GET /guests/:id/export` requires `guests.read`.
 - **Unblocks:** a least-privilege POS principal, which our privacy review needs before go-live.
 
 ## 2. Needed before production
@@ -84,5 +84,5 @@ Details, evidence and proposed API shapes are in `INTEGRATION_DESIGN.md` (§5.2 
 **Housekeeping**
 - **N11:** the Keycloak compose health check never passes. Send `Connection: close`, or check with curl.
 - **N12:** the `property_ids` hardcoded-mapper example produces a string, not an array.
-- **N13:** there's no `.dockerignore`, so the host's `node_modules` break the image build.
+- **N13:** there's no `.dockerignore`, so the host's `node_modules` break the image build. (We build from `git archive HEAD` as a workaround.)
 - **N17:** `haip-api-auth` on port 3001 isn't an allowed `haip-dashboard` redirect.

@@ -1,7 +1,7 @@
 # StayX POS + KMS — Audit against the HSM + POS + KMS spec
 
 Originally audited: `pos/` at commit `a748f97`, 2026-10-25. HAIP read at `cb8d140`, read-only.
-Last updated 2026-11-23: HAIP at `439956d` (§14). POS has Phase 1 of `INTEGRATION_DESIGN.md` (stay binding, steps 0–7) up to `7dac007`; the live stay-lookup check is §15. §9 and §10 are dated run records and keep the versions they ran on.
+Last updated 2026-12-28: HAIP at `467b6d7` (§18; previously `439956d`, §14). POS has Phase 1 of `INTEGRATION_DESIGN.md` (stay binding, steps 0–7) up to `7dac007`; the live stay-lookup check is §15. §9 and §10 are dated run records and keep the versions they ran on.
 Spec: `../HSM+POS+KMS.pdf` (the brief said `./docs/HSM_POS_KMS.pdf`; no `docs/` folder exists).
 Method: code reading with `file:line` evidence. Nothing was run, migrated, installed or started for the original audit.
 "Verified" below means "read in code", unless it points to the live runs in §9 and §10.
@@ -589,3 +589,44 @@ Real Keycloak 24.0.5 (local realm `haip`), the POS API with login on, and the PO
 - `kcadm add-roles` takes `--uusername`, not `--uname`.
 
 **For the HAIP team:** §7 N15 (rotation is realm-only), N16 (10-hour session maximum vs kitchen tablets) and N17 (`haip-api-auth` on 3001 isn't an allowed dashboard redirect); N12 and N14 updated.
+
+## 18. HAIP update (439956d → 467b6d7, 2026-12-28)
+
+HAIP pulled by the user to `467b6d7` (6 commits: `02ad17f`, `0c6e5b1`, `df89274`, `b672a5e`, `a3d060b`, `467b6d7`; 36 files). No HAIP file was edited. Nothing breaks the POS and no realm change was needed.
+
+### What changed that touches us
+
+| Area | Change | Effect on POS |
+|---|---|---|
+| Auth guards (`0c6e5b1`) | `PermissionsGuard` and `PropertyScopeGuard` read `propertyId` from query, body or route through `resolveRequestPropertyId`; disagreeing values get 400 | None: the stay lookup sends it in the query only, folio-inbound uses the API key |
+| Reservation reads (`02ad17f`, `a3d060b`) | New `cardGuarantee`, `externalConfirmation`, `source`, `channelCode`; duplicate booking 409 | None: `{ reservation, room }` unchanged |
+| Guests (`467b6d7`) | `GET /guests/:id/export` (GDPR ZIP), requires `guests.read` | None: our principal lacks `guests.read` |
+| Database | 0034 `reservations.card_guarantee` (nullable jsonb); 0035 `audit_logs.user_id` → text | None |
+| Other | Clean SIGTERM shutdown; housekeeping tasks | None |
+| Untouched | folio-inbound, folio, tax, notifications, `keycloak/`, compose files, Dockerfile, `.dockerignore` | — |
+
+**HAIP_REQUESTS.md items fixed: none** (R1/R2, Q3, R8/N9, Q6, Q7, Q8, Q10, N11–N18 all still open; Q10: `push-schema.ts` gained only `card_guarantee`).
+
+### What was done
+
+1. **Backups** (`..\backups\`): `haip-before-467b6d7-20261228-145329.dump` (270,619 bytes) and `keycloak-before-467b6d7-20261228-145329.dump` (215,157 bytes). The POS clients (`stayx-pos-api`, `stayx-pos-web`, `stayx-kms-web`, `stayx-pos`), roles and the four test users were confirmed present before and after.
+2. **Image:** old image tagged `haip-api:before-467b6d7`; new `haip-api:latest` built from `git archive HEAD` (avoids N13).
+3. **Migrations:** 0034 and 0035 applied with `haip-init`'s settings; seed skipped ("Property TGH already exists").
+4. **Containers:** `haip-api` (3000) and `haip-api-auth` (127.0.0.1:3001) recreated from the new image with their previous environment; the old ones are kept as `*-before-467b6d7`. Both answered `/api/v1/health` 200.
+
+### Results
+
+- **Contract tests** (`haip-stay-lookup`, `fake-stay-lookup`, `stay-recheck`): 55/55.
+- **Live check** (POS API with login on, real stay lookup through the service principal, bridge on, dev `stayx_pos`; users signed in through Keycloak's PKCE flow): 15/15.
+  - `pos-staff-1`, `kitchen-t1`, `pos-manager-1` signed in.
+  - Room 101 → found, David P. (reservation `f1000001-…-000000000008`); room 999 → none.
+  - Order `RS-261228-EL06` (Chocolate Lava Cake × 2) placed with the stay, then accepted → preparing → ready → delivered by the kitchen.
+  - Outbox row **posted**; folio `f2000001-0000-4000-a000-000000000008` went from 3 to 4 charges: "Room service RS-261228-EL06 (1 item lines)", 22.00 USD.
+  - `/outbox/summary` reports the bridge on; staff get 403 on `/outbox`.
+- Two first attempts failed on mistakes in the check script, not the POS: it sent the guest as "David P" instead of the screen's display name "David P." (correctly refused with 409, no order created) and put `propertyId` in the status body (400). The same order was then completed, so only one charge was posted.
+
+### State left behind
+
+- HAIP: the 22.00 USD charge on David P.'s folio. Restore the backup above to undo it.
+- POS `stayx_pos`: order `RS-261228-EL06`, posted. 3 older charges (October) remain parked as "Hotel not set up".
+- All HAIP and POS containers stopped afterwards. `stayx_pos_live` untouched.

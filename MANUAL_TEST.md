@@ -2,6 +2,8 @@
 
 The real POS and kitchen display with staff login, against the local HAIP: the stay lookup asks HAIP, and delivered orders are posted to the guest's folio. Demo hotel only (`a0000001-0000-4000-a000-000000000001`). Uses your dev database `stayx_pos`; never `stayx_pos_live`.
 
+Last run against HAIP `467b6d7` on 2026-12-28 (see "When HAIP is updated" at the end).
+
 Commands are for **PowerShell**, run from the `pos` folder unless noted. Secrets come from `..\secrets\` (outside the repos) and are never printed.
 
 ## 1. Start the containers
@@ -125,4 +127,23 @@ A room not in the list (e.g. 103) has no in-house guest: the POS offers "Unverif
 
 **Left behind:**
 - **POS:** the orders and outbox rows you made stay in `stayx_pos`.
-- **HAIP:** posted charges (and any check-outs or room moves) stay in HAIP's database. To reset HAIP, restore `..\backups\haip-before-phase1-20261123-131146.dump`, as in `AUDIT.md` §16 (it keeps the service principal).
+- **HAIP:** posted charges (and any check-outs or room moves) stay in HAIP's database. To reset HAIP to just before the `467b6d7` update, restore `..\backups\haip-before-467b6d7-20261228-145329.dump` the same way as in `AUDIT.md` §16 (it keeps the service principal and the demo key). The older `haip-before-phase1-20261123-131146.dump` predates migrations 0034–0035, so restoring it needs HAIP's migrations run again afterwards.
+- **Old dev charges:** `stayx_pos` has 3 charges from October parked as "Hotel not set up" (made before the demo key existed). Retrying them from Outbox/Errors posts them if the guest is still in house; resolve them instead if you don't want them on the folios.
+
+## When HAIP is updated
+
+Don't edit `..\haip`. With Docker running and the HAIP containers started:
+
+1. **Back up** HAIP's database and Keycloak's (the Keycloak dump holds the realm with the POS clients, roles and test users):
+   ```powershell
+   $t = Get-Date -Format yyyyMMdd-HHmmss; $c = (git -C ..\haip rev-parse --short HEAD)
+   docker exec haip-postgres pg_dump -U haip -d haip -Fc -f /tmp/haip.dump;     docker cp haip-postgres:/tmp/haip.dump "..\backups\haip-before-$c-$t.dump"
+   docker exec haip-postgres pg_dump -U haip -d keycloak -Fc -f /tmp/kc.dump;   docker cp haip-postgres:/tmp/kc.dump "..\backups\keycloak-before-$c-$t.dump"
+   ```
+2. **Keep the old image** for rollback: `docker tag haip-api:latest haip-api:before-<new commit>`.
+3. **Build from a clean export**, so the host's `node_modules` can't break the image (N13): `git -C ..\haip archive HEAD | docker build -t haip-api:latest -f apps/api/Dockerfile -` (Git Bash, for the pipe).
+4. **Migrate:** run the new image once with `haip-init`'s settings and command (`docker inspect haip-init`); the seed skips because the demo hotel exists.
+5. **Recreate** `haip-api` (`-p 3000:3000`) and `haip-api-auth` (`-p 127.0.0.1:3001:3000`) on network `haip_default` with the same environment as the old containers (`docker inspect`; keep it in a temporary file, never on screen), after renaming the old ones to `*-before-<new commit>`.
+6. **Check:** `pnpm --filter @stayx/api exec vitest run haip-stay-lookup fake-stay-lookup stay-recheck`, then this test from step 1.
+
+Last done for `467b6d7` on 2026-12-28 (`AUDIT.md` §18). Rollback containers `haip-api-before-467b6d7` and `haip-api-auth-before-467b6d7` and image `haip-api:before-467b6d7` are kept until you remove them.
