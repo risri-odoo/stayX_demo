@@ -4,8 +4,8 @@ secrets/*
 
 # Local settings
 .env
-.env.*
-!.env.example
+.env.local
+.env.*.local
 
 # Dependencies and build output (each subproject also has its own .gitignore)
 node_modules/

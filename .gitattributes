@@ -1,0 +1,5 @@
+# Files used inside Linux containers keep LF line endings on Windows checkouts too.
+# (haip/ and pos/ have their own rules.)
+docker/**           text eol=lf
+docker-compose.yml  text eol=lf
+*.sh                text eol=lf

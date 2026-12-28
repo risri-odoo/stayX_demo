@@ -1,0 +1,174 @@
+<#
+.SYNOPSIS
+  One command for the whole StayX demo: HAIP (with Keycloak and the login-on API), the POS API,
+  the POS and kitchen screens, and everything they need to talk to each other.
+  Windows PowerShell 5.1 or later. Safe to run again.
+
+.DESCRIPTION
+  1. Secrets (secrets\keycloak-local.env): a random Keycloak admin password, and the password
+     for the four POS test users (asked once, or taken from $env:POS_TEST_USER_PASSWORD).
+  2. Builds and starts the stack (docker-compose.yml) and waits for it.
+  3. POS logins in Keycloak: pos\scripts\keycloak\setup-pos-login.ps1 -AllowPropertyIdsAttribute
+  4. Stay-lookup service account: pos\scripts\keycloak\setup-stay-lookup-sp.ps1
+  5. The demo hotel's HAIP folio key (secrets\haip-key-demo.env), only if there isn't a working one.
+  6. Restarts the POS API so it reads the files from steps 4 and 5.
+  7. The demo menu, through a temporary POS API with login off (it never leaves Docker).
+  The demo hotel itself is registered by the stack's pos-init job.
+  Passwords and keys are never printed.
+
+.EXAMPLE
+  .\scripts\setup-all.ps1
+#>
+[CmdletBinding()]
+param(
+  [string]$PropertyId = 'a0000001-0000-4000-a000-000000000001'
+)
+
+$ErrorActionPreference = 'Stop'
+$Root = Split-Path $PSScriptRoot -Parent
+$Secrets = Join-Path $Root 'secrets'
+$KcEnv = Join-Path $Secrets 'keycloak-local.env'
+$KeyEnv = Join-Path $Secrets 'haip-key-demo.env'
+$Compose = @('compose', '--project-directory', $Root, '-f', (Join-Path $Root 'docker-compose.yml'), '--env-file', $KcEnv)
+
+function Write-Step([string]$Text) { Write-Host ''; Write-Host "== $Text" -ForegroundColor Cyan }
+
+# Runs a native command; fails on a non-zero exit code. Output goes to the console.
+function Invoke-Native([string]$Exe, [string[]]$Arguments, [string]$What) {
+  & $Exe @Arguments
+  if ($LASTEXITCODE -ne 0) { throw "$What failed (exit $LASTEXITCODE)." }
+}
+
+# Runs a native command whose failure is expected and harmless (e.g. removing a container that
+# doesn't exist). Windows PowerShell 5.1 would otherwise turn its stderr into a terminating error.
+function Invoke-Quiet([string]$Exe, [string[]]$Arguments) {
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { & $Exe @Arguments 2>&1 | Out-Null; return $LASTEXITCODE } finally { $ErrorActionPreference = $previous }
+}
+
+function Wait-Http([string]$Url, [int]$Seconds, [string]$What) {
+  $deadline = (Get-Date).AddSeconds($Seconds)
+  while ((Get-Date) -lt $deadline) {
+    try {
+      $r = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 5
+      if ($r.StatusCode -eq 200) { Write-Host "  $What is up"; return }
+    } catch { }
+    Start-Sleep -Seconds 3
+  }
+  throw "$What did not answer at $Url within $Seconds s. See: docker compose logs (in $Root)."
+}
+
+function New-RandomPassword {
+  $bytes = New-Object byte[] 24
+  [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  # Letters and digits only, so it is safe in env files and shells.
+  return (([Convert]::ToBase64String($bytes)) -replace '[^A-Za-z0-9]', '').Substring(0, 24)
+}
+
+function Read-EnvFile([string]$Path) {
+  $values = @{}
+  if (Test-Path $Path) {
+    foreach ($line in Get-Content $Path) { if ($line -match '^\s*([A-Z_0-9]+)\s*=(.*)$') { $values[$Matches[1]] = $Matches[2] } }
+  }
+  return $values
+}
+
+# Only the current Windows user can read the file.
+function Protect-File([string]$Path) {
+  icacls $Path /inheritance:r /grant:r "$($env:USERNAME):(M)" | Out-Null
+}
+
+function Write-SecretFile([string]$Path, [string[]]$Lines) {
+  [IO.File]::WriteAllText($Path, (($Lines -join "`r`n") + "`r`n"), (New-Object System.Text.ASCIIEncoding))
+  Protect-File $Path
+}
+
+# --- 0. Preconditions --------------------------------------------------------------------
+docker info --format '{{.ServerVersion}}' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Docker is not running. Start Docker Desktop and wait for "Engine running".' }
+if (-not (Test-Path $Secrets)) { New-Item -ItemType Directory -Path $Secrets | Out-Null }
+
+# --- 1. Secrets ----------------------------------------------------------------------------
+Write-Step '1. Secrets'
+$kc = Read-EnvFile $KcEnv
+if (-not $kc['KC_ADMIN_PASSWORD'] -or -not $kc['POS_TEST_USER_PASSWORD']) {
+  $admin = if ($kc['KC_ADMIN_PASSWORD']) { $kc['KC_ADMIN_PASSWORD'] } else { New-RandomPassword }
+  $users = if ($kc['POS_TEST_USER_PASSWORD']) { $kc['POS_TEST_USER_PASSWORD'] } else { $env:POS_TEST_USER_PASSWORD }
+  if (-not $users) {
+    $secure = Read-Host 'Choose a password for the 4 POS test users (you will type it to sign in)' -AsSecureString
+    $users = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+    if (-not $users) { throw 'The test-user password cannot be empty.' }
+  }
+  Write-SecretFile $KcEnv @("KC_ADMIN_PASSWORD=$admin", "POS_TEST_USER_PASSWORD=$users")
+  $admin = $null; $users = $null
+  Write-Host "  written $KcEnv (Keycloak admin password generated; not shown)"
+} else {
+  Write-Host "  using $KcEnv"
+}
+
+# --- 2. The stack --------------------------------------------------------------------------
+Write-Step '2. Building and starting the stack (the first run takes several minutes)'
+Invoke-Native 'docker' ($Compose + @('up', '-d', '--build')) 'docker compose up'
+Wait-Http 'http://localhost:8080/realms/haip' 300 'Keycloak'
+Wait-Http 'http://localhost:3000/api/v1/health' 180 'HAIP API (3000, login off)'
+Wait-Http 'http://localhost:3001/api/v1/health' 180 'HAIP API (3001, login on)'
+
+# --- 3 and 4. Keycloak: POS logins and the stay-lookup service account ---------------------
+Write-Step '3. POS logins in Keycloak'
+& (Join-Path $Root 'pos\scripts\keycloak\setup-pos-login.ps1') -Container 'stayx-keycloak' -AllowPropertyIdsAttribute -PropertyA $PropertyId
+
+Write-Step '4. Stay-lookup service account'
+& (Join-Path $Root 'pos\scripts\keycloak\setup-stay-lookup-sp.ps1') -Container 'stayx-keycloak' -ApiContainer 'stayx-haip-api' -PropertyIds @($PropertyId)
+
+# --- 5. The demo hotel's HAIP folio key -----------------------------------------------------
+Write-Step '5. Demo hotel HAIP key'
+$credentialsUrl = "http://localhost:3000/api/v1/admin/connect/credentials?propertyId=$PropertyId"
+$existing = Read-EnvFile $KeyEnv
+$keep = $false
+if ($existing['HAIP_KEY_DEMO'] -and $existing['HAIP_KEY_DEMO_CREDENTIAL_ID']) {
+  $list = @(Invoke-RestMethod -Uri $credentialsUrl -Method Get | ForEach-Object { $_ })
+  $keep = [bool]($list | Where-Object { $_.id -eq $existing['HAIP_KEY_DEMO_CREDENTIAL_ID'] -and -not $_.revoked })
+}
+if ($keep) {
+  Write-Host "  keeping the existing key ($KeyEnv)"
+} else {
+  $created = Invoke-RestMethod -Uri $credentialsUrl -Method Post -ContentType 'application/json' -Body '{"name":"StayX POS demo"}'
+  if (-not $created.key) { throw 'HAIP did not return a key.' }
+  Write-SecretFile $KeyEnv @("HAIP_KEY_DEMO=$($created.key)", "HAIP_KEY_DEMO_CREDENTIAL_ID=$($created.id)")
+  $created = $null
+  Write-Host "  created a new key; saved to $KeyEnv (not shown)"
+}
+
+# --- 6. POS API with the new settings ------------------------------------------------------
+Write-Step '6. Restarting the POS API with the stay lookup and the key'
+Invoke-Native 'docker' ($Compose + @('up', '-d', '--no-deps', '--force-recreate', 'pos-api')) 'restarting pos-api'
+Wait-Http 'http://localhost:4000/api/v1/health/ready' 120 'POS API (4000)'
+
+# --- 7. Demo menu ---------------------------------------------------------------------------
+Write-Step '7. Demo menu'
+$seedName = 'stayx-pos-seed-api'
+Invoke-Quiet 'docker' @('rm', '-f', $seedName) | Out-Null
+Invoke-Native 'docker' ($Compose + @('run', '-d', '--rm', '--no-deps', '--name', $seedName,
+    '-e', 'POS_AUTH_ENABLED=false', '-e', 'HAIP_BRIDGE_ENABLED=false', 'pos-api')) 'starting the temporary API'
+try {
+  $ready = $false
+  for ($i = 0; $i -lt 40 -and -not $ready; $i++) {
+    Start-Sleep -Seconds 2
+    $ready = ((Invoke-Quiet 'docker' @('exec', $seedName, 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4000/api/v1/health')) -eq 0)
+  }
+  if (-not $ready) { throw 'The temporary API did not start.' }
+  Invoke-Native 'docker' @('exec', $seedName, 'node', 'scripts/seed-demo.mjs') 'loading the demo menu'
+} finally {
+  Invoke-Quiet 'docker' @('stop', $seedName) | Out-Null
+}
+
+# --- Done ------------------------------------------------------------------------------------
+Write-Step 'Ready'
+Write-Host @"
+  POS screen:       http://localhost:5180   sign in as pos-staff-1 (or pos-manager-1)
+  Kitchen display:  http://localhost:5181   sign in as kitchen-t1 (kitchen-t2 = another hotel)
+  HAIP dashboard:   http://localhost:3000   (folios: /folios/<id>)
+  Test-user password: POS_TEST_USER_PASSWORD in $KcEnv
+  Try room 101 (David P.). Stop everything with .\scripts\stop-all.ps1
+"@

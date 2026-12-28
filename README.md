@@ -10,8 +10,11 @@ HAIP (the hotel system) plus the StayX room-service POS and kitchen display (KMS
 ```
 stayX_demo/
 ├── haip/        HAIP, from TelivityAI/haip at 467b6d7 (git subtree, squashed). Not edited here.
-├── pos/         StayX POS + KMS, from risri-odoo/POS-KMS (git subtree, full history)
+├── pos/         StayX POS + KMS (imported from risri-odoo/POS-KMS with its full history; developed here now)
 ├── guest-app/   StayX guest app (coming soon)
+├── docker/      Docker files for the POS API and screens
+├── scripts/     setup-all.ps1 and stop-all.ps1
+├── docker-compose.yml   the whole demo stack
 └── secrets/     local passwords and keys (git-ignored, except its README)
 ```
 
@@ -19,7 +22,9 @@ stayX_demo/
 
 ## Getting started
 
-Follow [pos/SETUP.md](pos/SETUP.md). The paths it uses (`..\haip`, `..\secrets`) match this layout. For "clone the two repos", clone this one instead, and skip the `git checkout 467b6d7`: `haip/` is already at that commit.
+Run `.\scripts\setup-all.ps1`: see [SETUP.md](SETUP.md). It starts HAIP, Keycloak, the POS API and both screens in Docker and connects them.
+
+To develop the POS from source, follow [pos/SETUP.md](pos/SETUP.md) instead. Its paths (`..\haip`, `..\secrets`) match this layout. Skip its cloning steps: `haip/` here is already at `467b6d7`.
 
 ## Updating HAIP
 
@@ -29,26 +34,21 @@ Follow [pos/SETUP.md](pos/SETUP.md). The paths it uses (`..\haip`, `..\secrets`)
 git subtree pull --prefix=haip https://github.com/TelivityAI/haip.git <ref> --squash -m "Update HAIP to <ref>"
 ```
 
-Then:
-- rebuild HAIP's image;
-- run its migrations;
-- repeat the checks in `pos/MANUAL_TEST.md` ("When HAIP is updated").
+Then run `.\scripts\setup-all.ps1`: it rebuilds HAIP's image, and the `haip-init` job runs HAIP's new migrations. Check the results against "When HAIP is updated" in `pos/MANUAL_TEST.md`, and the request list in `pos/HAIP_REQUESTS.md`.
 
 Back up HAIP's and Keycloak's databases first. Keep HAIP changes upstream: don't edit files under `haip/` here, or later pulls will conflict.
 
-## Updating POS from POS-KMS
+## POS development happens here
 
-`pos/` keeps the full POS-KMS history. To bring in new POS-KMS commits:
+All POS and KMS work now happens in `pos/` in this repo. `risri-odoo/POS-KMS` will be archived.
+
+**Transition only, until POS-KMS is archived:** if a commit still lands in POS-KMS, bring it in with:
 
 ```
 git subtree pull --prefix=pos https://github.com/risri-odoo/POS-KMS.git main -m "Update POS from POS-KMS main"
 ```
 
-To send changes made here back to POS-KMS (on a branch, for review):
-
-```
-git subtree push --prefix=pos https://github.com/risri-odoo/POS-KMS.git <branch>
-```
+After the archive, don't pull from or push to POS-KMS.
 
 ## Licences
 
