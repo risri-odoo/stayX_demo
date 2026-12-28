@@ -1,0 +1,38 @@
+{
+  "common": {
+    "sos": "SOS",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "continue": "Continuer",
+    "submit": "Envoyer",
+    "skip": "Passer",
+    "backToHome": "Retour à l'accueil",
+    "myRequests": "Mes demandes",
+    "chatWithReception": "Discuter avec la réception",
+    "room": "Chambre",
+    "pending": "En attente",
+    "staffAssigned": "Personnel assigné",
+    "inProgress": "En cours",
+    "completed": "Terminé",
+    "available": "Disponible"
+  },
+  "splash": { "validating": "Validation de la session..." },
+  "home": {
+    "morning": "Bonjour, {{name}}",
+    "afternoon": "Bon après-midi, {{name}}",
+    "evening": "Bonsoir, {{name}}",
+    "wifiCopy": "Copier Wi-Fi",
+    "checkout": "Départ {{time}}",
+    "liveBill": "Facture",
+    "quickRequests": "Demandes rapides",
+    "departments": "Services",
+    "quick": { "water": "Eau", "towels": "Serviettes", "cleanRoom": "Ménage", "lateCheckout": "Départ tardif" },
+    "dept": { "dining": "Service en chambre", "housekeeping": "Ménage", "maintenance": "Maintenance", "frontDesk": "Réception" }
+  },
+  "nav": { "home": "Accueil", "requests": "Demandes", "chat": "Chat", "bill": "Facture" },
+  "housekeeping": { "title": "Entretien et ménage" },
+  "maintenance": { "title": "Maintenance et réparations" },
+  "emergency": { "title": "Assistance d'urgence" },
+  "chat": { "title": "Chat avec la réception", "online": "Réception en ligne", "placeholder": "Écrire un message" },
+  "requests": { "title": "Mes demandes" }
+}

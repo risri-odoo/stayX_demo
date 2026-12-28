@@ -1,0 +1,47 @@
+{
+  "common": {
+    "sos": "SOS",
+    "back": "戻る",
+    "cancel": "キャンセル",
+    "continue": "次へ",
+    "submit": "送信",
+    "skip": "スキップ",
+    "backToHome": "ホームに戻る",
+    "myRequests": "リクエスト履歴",
+    "chatWithReception": "フロントとチャット",
+    "room": "客室",
+    "pending": "受付中",
+    "staffAssigned": "担当割当済",
+    "inProgress": "対応中",
+    "completed": "完了",
+    "available": "利用可能"
+  },
+  "splash": { "validating": "ゲストセッションを確認中..." },
+  "home": {
+    "morning": "おはようございます、{{name}}",
+    "afternoon": "こんにちは、{{name}}",
+    "evening": "こんばんは、{{name}}",
+    "wifiCopy": "Wi-Fi コピー",
+    "checkout": "{{time}} 退室",
+    "liveBill": "利用明細",
+    "quickRequests": "クイックリクエスト",
+    "departments": "サービス部門",
+    "quick": { "water": "お水", "towels": "タオル", "cleanRoom": "清掃", "lateCheckout": "延長" },
+    "dept": { "dining": "ルームダイニング", "housekeeping": "ハウスキーピング", "maintenance": "設備修理", "frontDesk": "フロント" }
+  },
+  "nav": { "home": "ホーム", "requests": "依頼", "chat": "チャット", "bill": "明細" },
+  "housekeeping": {
+    "title": "ハウスキーピング",
+    "subtitle": "快適にお過ごしいただけるようお手伝いいたします。",
+    "generalTitle": "客室清掃",
+    "generalDesc": "客室清掃やその他のハウスキーピングをご依頼いただけます。",
+    "amenitiesTitle": "客室備品・アメニティ",
+    "amenitiesDesc": "客室用の追加アメニティや備品をご依頼いただけます。",
+    "otherTitle": "その他のご用件",
+    "otherDesc": "ご滞在中にほかにお手伝いが必要な場合はお知らせください。"
+  },
+  "maintenance": { "title": "設備修理" },
+  "emergency": { "title": "緊急サポート" },
+  "chat": { "title": "フロントとチャット", "online": "オンライン", "placeholder": "メッセージを入力" },
+  "requests": { "title": "リクエスト履歴" }
+}

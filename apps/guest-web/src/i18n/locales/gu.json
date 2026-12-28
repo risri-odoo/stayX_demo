@@ -1,0 +1,87 @@
+{
+  "common": {
+    "sos": "SOS",
+    "back": "પાછા",
+    "cancel": "રદ કરો",
+    "continue": "આગળ વધો",
+    "submit": "સબમિટ કરો",
+    "skip": "છોડો",
+    "tryAgain": "ફરી પ્રયાસ કરો",
+    "resetFilters": "ફિલ્ટર રીસેટ કરો",
+    "backToHome": "હોમ પર પાછા જાઓ",
+    "myRequests": "મારી વિનંતીઓ",
+    "chatWithReception": "રિસેપ્શન સાથે ચેટ કરો",
+    "contactReception": "રિસેપ્શનનો સંપર્ક કરો",
+    "callReception": "રિસેપ્શનને કૉલ કરો",
+    "room": "રૂમ",
+    "pending": "બાકી",
+    "staffAssigned": "સ્ટાફ નિયુક્ત",
+    "inProgress": "પ્રગતિમાં",
+    "completed": "પૂર્ણ",
+    "available": "ઉપલબ્ધ",
+    "asap": "શક્ય તેટલી વહેલી તકે"
+  },
+  "splash": { "validating": "ગેસ્ટ સેશન ચકાસાઈ રહ્યું છે..." },
+  "pin": {
+    "title": "રૂમ PIN દાખલ કરો",
+    "subtitle": "રિસેપ્શન પરથી મળેલો 4-અંકનો PIN દાખલ કરો.",
+    "verify": "ચકાસો અને આગળ વધો",
+    "help": "સમસ્યા છે? રિસેપ્શનનો સંપર્ક કરો ({{phone}} ડાયલ કરો)"
+  },
+  "welcome": {
+    "greeting": "સ્વાગત છે, {{name}}!",
+    "subtitle": "તમે અમારી સાથે છો તેનો અમને આનંદ છે.",
+    "roomBadge": "રૂમ {{room}}"
+  },
+  "language": {
+    "title": "તમારી પસંદગીની ભાષા પસંદ કરો",
+    "viewAll": "બધી ભાષાઓ જુઓ",
+    "continue": "ચાલુ રાખો",
+    "sosButton": "SOS · કટોકટી સહાય"
+  },
+  "home": {
+    "morning": "નમસ્તે, {{name}}",
+    "afternoon": "શુભ બપોર, {{name}}",
+    "evening": "શુભ સાંજ, {{name}}",
+    "wifiCopy": "Wi-Fi કૉપી",
+    "wifiCopied": "Wi-Fi કૉપી થયું",
+    "checkout": "ચેકઆઉટ {{time}}",
+    "liveBill": "લાઇવ બિલ",
+    "quickRequests": "ઝડપી વિનંતીઓ",
+    "departments": "વિભાગો",
+    "quick": {
+      "water": "પાણી",
+      "towels": "ટુવાલ",
+      "cleanRoom": "રૂમ સફાઈ",
+      "lateCheckout": "મોડું ચેકઆઉટ"
+    },
+    "dept": {
+      "dining": "ઇન-રૂમ ડાઇનિંગ",
+      "housekeeping": "હાઉસકીપિંગ",
+      "maintenance": "મેઇન્ટેનન્સ",
+      "frontDesk": "ફ્રન્ટ ડેસ્ક"
+    }
+  },
+  "nav": { "home": "હોમ", "requests": "વિનંતીઓ", "chat": "ચેટ", "bill": "બિલ" },
+  "dining": {
+    "title": "ઇન-રૂમ ડાઇનિંગ",
+    "searchPlaceholder": "મેનુ શોધો",
+    "add": "ઉમેરો",
+    "noResults": "કોઈ વાનગી મળી નથી.",
+    "viewCart": "કાર્ટ જુઓ",
+    "orderPlaced": "ઑર્ડર થઈ ગયો!"
+  },
+  "housekeeping": {
+    "title": "હાઉસકીપિંગ અને રૂમ કેર",
+    "generalTitle": "સામાન્ય હાઉસકીપિંગ",
+    "amenitiesTitle": "ગેસ્ટ સપ્લાય અને સુવિધાઓ",
+    "otherTitle": "અન્ય સહાય",
+    "submittedTitle": "વિનંતી સબમિટ થઈ"
+  },
+  "maintenance": { "title": "મેઇન્ટેનન્સ અને સમારકામ", "submittedTitle": "વિનંતી સબમિટ થઈ" },
+  "emergency": { "title": "કટોકટી સહાય", "sentTitle": "કટોકટી વિનંતી મોકલાઈ" },
+  "chat": { "title": "રિસેપ્શન સાથે ચેટ", "online": "રિસેપ્શન ઓનલાઇન", "placeholder": "સંદેશ લખો" },
+  "requests": { "title": "મારી વિનંતીઓ", "cancelRequest": "વિનંતી રદ કરો" },
+  "rating": { "title": "સેવા પૂર્ણ", "question": "તમારો અનુભવ કેવો રહ્યો?", "submit": "રેટિંગ સબમિટ કરો" },
+  "expired": { "title": "સેશન સમાપ્ત", "body": "રૂમ {{room}} માટેનું સેશન સમાપ્ત થયું છે." }
+}

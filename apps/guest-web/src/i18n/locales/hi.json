@@ -1,0 +1,105 @@
+{
+  "common": {
+    "sos": "SOS",
+    "back": "वापस",
+    "cancel": "रद्द करें",
+    "continue": "आगे बढ़ें",
+    "submit": "जमा करें",
+    "skip": "छोड़ें",
+    "tryAgain": "पुनः प्रयास करें",
+    "resetFilters": "फ़िल्टर रीसेट करें",
+    "backToHome": "होम पर वापस जाएं",
+    "myRequests": "मेरे अनुरोध",
+    "chatWithReception": "रिसेप्शन से चैट करें",
+    "contactReception": "रिसेप्शन से संपर्क करें",
+    "callReception": "रिसेप्शन को कॉल करें",
+    "room": "कमरा",
+    "pending": "लंबित",
+    "staffAssigned": "स्टाफ नियुक्त",
+    "inProgress": "प्रगति पर",
+    "completed": "पूर्ण",
+    "available": "उपलब्ध",
+    "asap": "जितनी जल्दी हो सके"
+  },
+  "splash": { "validating": "अतिथि सत्र की पुष्टि हो रही है..." },
+  "pin": {
+    "title": "रूम पिन दर्ज करें",
+    "subtitle": "रिसेप्शन पर दिया गया 4-अंकों का पिन दर्ज करें।",
+    "verify": "सत्यापित करें और जारी रखें",
+    "help": "कोई समस्या है? रिसेप्शन से संपर्क करें ({{phone}} डायल करें)"
+  },
+  "welcome": {
+    "greeting": "स्वागत है, {{name}}!",
+    "subtitle": "हमें खुशी है कि आप हमारे साथ ठहरे हैं।",
+    "roomBadge": "कमरा {{room}}"
+  },
+  "language": {
+    "title": "अपनी पसंदीदा भाषा चुनें",
+    "subtitle": "आगे बढ़ने के लिए भाषा चुनें।",
+    "viewAll": "सभी भाषाएं देखें",
+    "continue": "जारी रखें",
+    "sosButton": "SOS · आपातकालीन सहायता"
+  },
+  "home": {
+    "morning": "नमस्कार, {{name}}",
+    "afternoon": "शुभ दोपहर, {{name}}",
+    "evening": "शुभ संध्या, {{name}}",
+    "wifiCopy": "Wi-Fi कॉपी",
+    "wifiCopied": "Wi-Fi कॉपी हो गया",
+    "checkout": "चेकआउट {{time}}",
+    "liveBill": "लाइव बिल",
+    "quickRequests": "त्वरित अनुरोध",
+    "departments": "विभाग",
+    "quick": {
+      "water": "पानी",
+      "towels": "तौलिए",
+      "cleanRoom": "कमरा सफाई",
+      "lateCheckout": "देर चेकआउट"
+    },
+    "dept": {
+      "dining": "इन-रूम डाइनिंग",
+      "housekeeping": "हाउसकीपिंग",
+      "maintenance": "मेंटेनेंस",
+      "frontDesk": "फ्रंट डेस्क"
+    }
+  },
+  "nav": { "home": "होम", "requests": "अनुरोध", "chat": "चैट", "bill": "बिल" },
+  "dining": {
+    "title": "इन-रूम डाइनिंग",
+    "subtitle": "ताज़ा तैयार भोजन का आनंद लें।",
+    "searchPlaceholder": "मेनू खोजें",
+    "add": "जोड़ें",
+    "noResults": "आपके फ़िल्टर से कोई व्यंजन मेल नहीं खाता।",
+    "viewCart": "कार्ट देखें",
+    "orderPlaced": "ऑर्डर हो गया!",
+    "trackOrder": "ऑर्डर ट्रैक करें"
+  },
+  "housekeeping": {
+    "title": "हाउसकीपिंग और रूम केयर",
+    "generalTitle": "सामान्य हाउसकीपिंग",
+    "amenitiesTitle": "अतिथि सामग्री और सुविधाएं",
+    "otherTitle": "अन्य अतिथि सहायता",
+    "requestTitle": "हाउसकीपिंग अनुरोध",
+    "submitRequest": "अनुरोध जमा करें",
+    "suppliesTitle": "अतिथि सामग्री",
+    "submittedTitle": "अनुरोध जमा हो गया"
+  },
+  "maintenance": {
+    "title": "मेंटेनेंस और मरम्मत",
+    "submit": "मेंटेनेंस अनुरोध भेजें",
+    "submittedTitle": "अनुरोध जमा हो गया"
+  },
+  "emergency": {
+    "title": "आपातकालीन सहायता",
+    "sentTitle": "आपातकालीन अनुरोध भेजा गया"
+  },
+  "chat": {
+    "title": "रिसेप्शन से चैट करें",
+    "online": "रिसेप्शन ऑनलाइन",
+    "offline": "ऑफ़लाइन",
+    "placeholder": "संदेश लिखें"
+  },
+  "requests": { "title": "मेरे अनुरोध", "detailTitle": "अनुरोध विवरण", "cancelRequest": "अनुरोध रद्द करें" },
+  "rating": { "title": "सेवा पूर्ण", "question": "आपका अनुभव कैसा रहा?", "submit": "रेटिंग सबमिट करें" },
+  "expired": { "title": "सत्र समाप्त", "body": "कमरा {{room}} के लिए आपका सत्र अब सक्रिय नहीं है।" }
+}

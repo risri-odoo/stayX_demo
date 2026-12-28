@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: stayx-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stayx
+      POSTGRES_PASSWORD: stayx_dev_password
+      POSTGRES_DB: stayx
+    ports:
+      - "5432:5432"
+    volumes:
+      - stayx_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stayx -d stayx"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: stayx-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - stayx_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: stayx-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://stayx:stayx_dev_password@postgres:5432/stayx?schema=public
+      REDIS_URL: redis://redis:6379
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  guest-web:
+    build:
+      context: .
+      dockerfile: apps/guest-web/Dockerfile
+    container_name: stayx-guest-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+volumes:
+  stayx_pgdata:
+  stayx_redisdata:
