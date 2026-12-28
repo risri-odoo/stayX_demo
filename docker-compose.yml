@@ -153,7 +153,7 @@ services:
       # Must match the tokens' issuer; keys are fetched inside Docker.
       KEYCLOAK_URL: http://localhost:8080
       OIDC_JWKS_URI: http://keycloak:8080/realms/haip/protocol/openid-connect/certs
-      KEYCLOAK_ALLOWED_AZP: haip-dashboard,stayx-pos
+      KEYCLOAK_ALLOWED_AZP: haip-dashboard,stayx-pos,stayx-guest
     ports:
       - '127.0.0.1:3001:3000'
     depends_on:
@@ -311,6 +311,13 @@ services:
       - path: ./secrets/stayx-guest.env
         required: false
     environment:
+      # HAIP, through the stayx-guest service account (client id and secret in stayx-guest.env).
+      # HAIP_ENABLED stays false: StayX's own HaipSyncService must not post folio charges
+      # (the POS posts them), so nothing is charged twice.
+      HAIP_ENABLED: 'false'
+      HAIP_BASE_URL: http://haip-api-auth:3000/api/v1
+      HAIP_OAUTH_TOKEN_URL: http://keycloak:8080/realms/haip/protocol/openid-connect/token
+      HAIP_PROPERTY_ID: a0000001-0000-4000-a000-000000000001
       # development: StayX marks cookies Secure in production, which a phone on plain http
       # (LAN) can't send back. The dev simulator and demo seed stay off.
       NODE_ENV: development

@@ -218,6 +218,31 @@ try {
   Invoke-Quiet 'docker' @('stop', $seedName) | Out-Null
 }
 
+# --- 8. Guest app: HAIP service account ---------------------------------------------------
+Write-Step '8. Guest app HAIP service account (stayx-guest)'
+$GuestSpEnv = Join-Path $Secrets 'stayx-guest-haip-sp.env'
+& (Join-Path $Root 'pos\scripts\keycloak\setup-stay-lookup-sp.ps1') -Container stayx-keycloak -ApiContainer stayx-haip-api `
+  -ClientId 'stayx-guest' -PropertyIds @($PropertyId) -Permissions 'reservations.read,folios.read,ops.manage' `
+  -OutFile $GuestSpEnv -DisplayName 'StayX guest app (HAIP service principal)'
+# ops.read (read service requests back) is not in HAIP's integration:link allowlist, so it is
+# added to the role through HAIP's own admin API. integration:link resets the role, hence every run.
+$rolesUrl = "http://localhost:3000/api/v1/admin/roles?propertyId=$PropertyId"
+$role = @(Invoke-RestMethod -Uri $rolesUrl | ForEach-Object { $_ }) | Where-Object { $_.key -eq 'integration_stayx-guest' } | Select-Object -First 1
+if (-not $role) { throw 'HAIP role integration_stayx-guest not found after integration:link.' }
+$perms = @(@($role.permissions | ForEach-Object { $_ }) + 'ops.read' | Select-Object -Unique)
+Invoke-RestMethod -Method Put -Uri "http://localhost:3000/api/v1/admin/roles/$($role.id)/permissions?propertyId=$PropertyId" `
+  -ContentType 'application/json' -Body (@{ permissionKeys = $perms } | ConvertTo-Json -Compress) | Out-Null
+Write-Host "  role integration_stayx-guest: $($perms -join ', ')"
+$sp = Read-EnvFile $GuestSpEnv
+Set-EnvValues $GuestEnv @{ HAIP_CLIENT_ID = $sp['HAIP_SP_CLIENT_ID']; HAIP_CLIENT_SECRET = $sp['HAIP_SP_CLIENT_SECRET'] }
+$sp = $null
+Invoke-Native 'docker' ($Compose + @('up', '-d', '--no-deps', '--force-recreate', 'guest-api')) 'restarting guest-api'
+Wait-Http 'http://localhost:8088/api/v1/health' 120 'StayX guest app (8088)'
+
+# --- 9. Guest app: hotel, rooms and stays from HAIP; QR/PIN sheet -----------------------------
+Write-Step '9. Guest app: sync with HAIP and write the QR/PIN sheet'
+& (Join-Path $PSScriptRoot 'sync-guest-app.ps1')
+
 # --- Done ------------------------------------------------------------------------------------
 Write-Step 'Ready'
 Write-Host @"

@@ -38,16 +38,20 @@ param(
   [string]$ClientId = 'stayx-pos',
   [string[]]$PropertyIds = @('a0000001-0000-4000-a000-000000000001'),
   [string]$StaffApiUrl = 'http://localhost:3001/api/v1',
-  [string]$TokenUrl = 'http://localhost:8080/realms/haip/protocol/openid-connect/token'
+  [string]$TokenUrl = 'http://localhost:8080/realms/haip/protocol/openid-connect/token',
+  # Other service accounts (e.g. the StayX guest app's stayx-guest) reuse this script with their
+  # own permissions, settings file and name. Defaults are the POS stay lookup's.
+  [string]$Permissions = 'reservations.read,folios.read',
+  [string]$OutFile,
+  [string]$DisplayName = 'StayX POS stay lookup (read-only service principal)'
 )
 
 $ErrorActionPreference = 'Stop'
 $Kcadm = '/opt/keycloak/bin/kcadm.sh'
 $SecretsDir = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\secrets'))
 $SecretsFile = Join-Path $SecretsDir 'keycloak-local.env'
-$OutFile = Join-Path $SecretsDir 'stayx-pos-sp.env'
+if (-not $OutFile) { $OutFile = Join-Path $SecretsDir 'stayx-pos-sp.env' }
 # Least privilege for the stay lookup (decided 2026-11-23, AUDIT.md item 24): no guests.read.
-$Permissions = 'reservations.read,folios.read'
 
 function Import-LocalSecrets {
   if (-not (Test-Path $SecretsFile)) { return }
@@ -135,7 +139,7 @@ Invoke-Kcadm @('config', 'credentials', '--server', 'http://localhost:8080', '--
 # --- 2. The client ----------------------------------------------------------------
 Write-Host "2. Client $ClientId (confidential, service account only)"
 $spec = @{
-  clientId = $ClientId; name = 'StayX POS stay lookup (read-only service principal)'; enabled = $true; protocol = 'openid-connect'
+  clientId = $ClientId; name = $DisplayName; enabled = $true; protocol = 'openid-connect'
   publicClient = $false; clientAuthenticatorType = 'client-secret'; serviceAccountsEnabled = $true
   standardFlowEnabled = $false; implicitFlowEnabled = $false; directAccessGrantsEnabled = $false
 } | ConvertTo-Json -Compress
