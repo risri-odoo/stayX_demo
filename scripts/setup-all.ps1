@@ -41,10 +41,18 @@ $Compose = @('compose', '--project-directory', $Root, '-f', (Join-Path $Root 'do
 
 function Write-Step([string]$Text) { Write-Host ''; Write-Host "== $Text" -ForegroundColor Cyan }
 
-# Runs a native command; fails on a non-zero exit code. Output goes to the console.
+# Runs a native command and shows its output; fails only on a non-zero exit code.
+# docker compose writes its progress to stderr. Windows PowerShell 5.1 turns stderr into errors
+# when output is redirected (e.g. piped to a log), which would stop the script on the first
+# progress line, so stderr lines are shown as plain text instead.
 function Invoke-Native([string]$Exe, [string[]]$Arguments, [string]$What) {
-  & $Exe @Arguments
-  if ($LASTEXITCODE -ne 0) { throw "$What failed (exit $LASTEXITCODE)." }
+  $previous = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    & $Exe @Arguments 2>&1 | ForEach-Object { Write-Host "$_" }
+    $code = $LASTEXITCODE
+  } finally { $ErrorActionPreference = $previous }
+  if ($code -ne 0) { throw "$What failed (exit $code)." }
 }
 
 # Runs a native command whose failure is expected and harmless (e.g. removing a container that
